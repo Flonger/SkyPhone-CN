@@ -1,0 +1,42 @@
+name: Import SkyPhone CN 113
+'on':
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'yzc090718-eng/SkyPhone-CN'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Check the fixed source snapshot and publish the files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, hashlib, io, zipfile
+          from pathlib import Path
+          parts = [Path(f'SkyPhone-CN-113.part{n}') for n in range(1,4)]
+          data = base64.b64decode(b''.join(p.read_bytes() for p in parts))
+          assert hashlib.sha256(data).hexdigest() == '21b3f61304818071b8cdd8c02e28389a51bbbae802558795c0c2d7cf750e6b79'
+          with zipfile.ZipFile(io.BytesIO(data)) as z:
+              assert len(z.infolist()) == 219 and z.testzip() is None
+              for f in z.infolist():
+                  path = Path(f.filename)
+                  assert path.parts[0] == 'SkyPhone-CN' and '..' not in path.parts
+                  target = path.relative_to('SkyPhone-CN')
+                  assert '.git' not in target.parts and 'workflows' not in target.parts
+                  assert not target.exists() or target == Path('README.md')
+                  assert f.external_attr >> 16 in (0o100755, 0o100644)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(z.read(f))
+                  target.chmod((f.external_attr >> 16) & 0o777)
+          PY
+          git rm -- SkyPhone-CN-113.part{1,2,3}
+          git add -A
+          test "$(git ls-files | wc -l)" -eq 220
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Publish SkyPhone CN 113 with sources, tests, attribution and documentation'
+          git push origin HEAD:main
