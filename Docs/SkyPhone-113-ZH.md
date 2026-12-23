@@ -43,4 +43,4 @@
 
 本机口令与临时字幕不另行上传音频，但正常会话仍向 OpenAI 传输语音及屏幕，可能包含聊天内容。原有回复历史可以在 App 内管理。离开前请停止会话。系统或服务需要本人确认时仍须本人处理。
 
-[SkyPhone CN](https://github.com/yzc090718-eng/SkyPhone-CN) 是独立开源项目，未获上游或相关平台的官方背书。公开版本使用独立制作的新视觉资源。许可及上游归属见[第三方声明](../THIRD_PARTY_NOTICES.md)。
+[SkyPhone CN](https://github.com/yzc090718-eng/SkyPhone-CN) 是独立开源项目，未获上游或相关平台的官方背书。个人构建使用上游固定版本的蓝云箭头图标。[小火箭路由与配对步骤](../README.md#小火箭设置)可在首页查看。许可及上游归属见[第三方声明](../THIRD_PARTY_NOTICES.md)。
