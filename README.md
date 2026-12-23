@@ -13,7 +13,7 @@ iOS 27+　·　0.32.0（Build 113）　·　非官方中文实验版
 
 [![SkyPhone CN 113 宣传海报，点击获取完整竖屏宣传片](Docs/SkyPhone-CN-113-hero.jpg)](https://github.com/yzc090718-eng/SkyPhone-CN/raw/refs/heads/main/Docs/SkyPhone-CN-113.mp4)
 
-[**下载宣传片** · 26 秒 · 60 fps · MP4](https://github.com/yzc090718-eng/SkyPhone-CN/raw/refs/heads/main/Docs/SkyPhone-CN-113.mp4)　·　[高清海报](Docs/SkyPhone-CN-113-hero.jpg)　·　[下载源码 ZIP](https://github.com/yzc090718-eng/SkyPhone-CN/archive/refs/heads/main.zip)
+[**下载宣传片** · 32 秒 · 60 fps · MP4](https://github.com/yzc090718-eng/SkyPhone-CN/raw/refs/heads/main/Docs/SkyPhone-CN-113.mp4)　·　[高清海报](Docs/SkyPhone-CN-113-hero.jpg)　·　[下载源码 ZIP](https://github.com/yzc090718-eng/SkyPhone-CN/archive/refs/heads/main.zip)
 
 </div>
 
@@ -22,11 +22,18 @@ SkyPhone CN 是 [SkyPhone for iOS](https://github.com/anandx/skydive-ios/tree/64
 > **已经装好 113 版？** 直接从[小火箭设置](#小火箭设置)开始。只需开启 **包含路由 `10.7.0.1/32`**，重新连接原节点，再到 SkyPhone CN 检测连接。无需再开第二个 VPN。
 
 <details>
-<summary><b>▶ 在线看宣传片</b>　竖屏 · 含音乐 · 界面为渲染示意，聊天为虚构示例</summary>
+<summary><b>▶ 在线看宣传片</b>　32 秒 · 竖屏 · 普通话合成口令与音乐</summary>
 
-https://github.com/user-attachments/assets/5fc450e6-cfa9-47a9-844c-e1afa91fc5bd
+https://github.com/user-attachments/assets/15148a30-76a4-4b5d-b97c-5e57eb0eb1ff
 
 </details>
+
+![从 SkyPhone 回到主屏幕，灵动岛显示中文回复。说「帮我点个赞」，短视频右侧的白心变红，点赞数增加一次。](Docs/SkyPhone-CN-113-demo.jpg)
+
+**9.6 秒**　回到 iPhone 主屏幕，查看灵动岛上的中文回复。  
+**14.4 秒**　说「帮我点个赞」，右侧红心亮起，计数加一。
+
+影片和配图为渲染演示。短视频、数据及聊天内容均为虚构示例。实际操作取决于 App 界面和权限。
 
 ## 安装
 
