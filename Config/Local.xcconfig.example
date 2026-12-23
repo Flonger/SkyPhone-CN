@@ -1,0 +1,6 @@
+// Modified by the SkyPhone CN project for the public 113 release.
+// Copy to Local.xcconfig on the Mac. This file is gitignored.
+// Replace the sample ID with your own unique identifier for signing.
+PROBE_BUNDLE_ID = org.example.skyphone.cn
+PROBE_TEAM =
+SKYPHONE_REVIEW_CODE =

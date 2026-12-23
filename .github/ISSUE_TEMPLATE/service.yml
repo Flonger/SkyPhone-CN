@@ -1,0 +1,24 @@
+name: 安装指导或定制咨询
+description: 公开的服务需求概述，提交咨询不会产生费用
+title: "[服务咨询] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这里的内容所有人都能看到。请勿提交账号、联系方式、付款信息、聊天截图或设备和签名资料。
+  - type: dropdown
+    id: category
+    attributes:
+      label: 服务类别
+      options:
+        - 安装指导
+        - 定制开发
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: 需求概述
+      description: 简单说说你希望实现的功能或解决的问题，请勿填写个人信息。
+    validations:
+      required: true

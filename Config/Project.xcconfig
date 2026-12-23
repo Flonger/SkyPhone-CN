@@ -1,0 +1,10 @@
+// Modified by the SkyPhone CN project for the public 113 release.
+// For a signed installation, override the sample ID and team in Local.xcconfig.
+PROBE_BUNDLE_ID = org.example.skyphone.cn
+PROBE_TEAM =
+SKYPHONE_MIXPANEL_TOKEN =
+SKYPHONE_MIXPANEL_REGION = US
+SKYPHONE_REVIEW_CODE =
+SKYPHONE_FEEDBACK_ENABLED = NO
+SKYPHONE_FEEDBACK_HOST =
+#include? "Local.xcconfig"

@@ -1,0 +1,11 @@
+cell-use
+Copyright 2026 Raynan Wuyep and cell-use contributors.
+
+Original project code is licensed under the Apache License, Version 2.0.
+Third-party components retain their own licenses and copyright notices.
+See THIRD_PARTY_NOTICES.md and Licenses/.
+
+Modified by the SkyPhone CN project for the public 113 release.
+Based on anandx/skydive-ios at 6470130451b2d5246e930a66ccf7bd1a53e8a254.
+Changes include localization, connection handling, speech controls, keyboard,
+Live Activities and new independently drawn waveform assets. See MODIFICATIONS.md.

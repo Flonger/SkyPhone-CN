@@ -1,0 +1,4 @@
+"NSSpeechRecognitionUsageDescription" = "开启微信语音直发后，在本机核对口述的联系人和正文。仅在实时会话中工作。";
+"NSMicrophoneUsageDescription" = "开始实时会话后，SkyPhone 会将麦克风音频发送给 OpenAI。";
+"NSLocalNetworkUsageDescription" = "通过本地网络发现并配对这台 iPhone，用语音控制屏幕上的操作。";
+"NSCameraUsageDescription" = "屏幕共享使用视频库，无需调用相机。可以拒绝相机权限。";
