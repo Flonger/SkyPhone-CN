@@ -1,7 +1,7 @@
 <!-- Modified by the SkyPhone CN project for the public 113 release. -->
 # Third-party components
 
-Modified for [SkyPhone CN](https://github.com/yzc090718-eng/SkyPhone-CN) to document the public build and replacement artwork.
+Modified for [SkyPhone CN](https://github.com/yzc090718-eng/SkyPhone-CN) to document the public build and its personal-use artwork preparation step.
 
 This independent community fork is based on [anandx/skydive-ios at 6470130](https://github.com/anandx/skydive-ios/tree/6470130451b2d5246e930a66ccf7bd1a53e8a254). The upstream [NOTICE](NOTICE) credits **Raynan Wuyep and cell-use contributors, copyright 2026**. Its [Apache License, Version 2.0](LICENSE) and the following dependency notices are retained. This fork has no official affiliation with the upstream project, OpenAI, Apple or the other platforms mentioned here.
 
@@ -38,7 +38,7 @@ The Apache-2.0 license for the original code does not replace dependency license
 The client adds the [WebRTC Swift package](https://github.com/stasel/WebRTC)
 pinned in project.yml. Its upstream third-party notices apply.
 
-The upstream project credited its Skydive icon, mark and visual references to Skydive as bundled with the ChatGPT macOS app. The public SkyPhone CN distribution replaces that artwork with independently created visual resources. Historical source names may remain for build compatibility. The repository's code license does not grant rights to third-party artwork or trademarks.
+The upstream project credited its Skydive icon, mark and visual references to Skydive as bundled with the ChatGPT macOS app. The [upstream notices](https://github.com/anandx/skydive-ios/blob/6470130451b2d5246e930a66ccf7bd1a53e8a254/THIRD_PARTY_NOTICES.md) apply to those visuals. This fork links to the original icon and retains upstream rendering code. The artwork files are excluded from this source tree. Personal builds obtain them separately from the pinned upstream commit and check each SHA-256 digest. Keep these assets and the resulting IPA for personal use. The repository's code license does not grant rights to third-party artwork or trademarks.
 
 ## Mixpanel
 

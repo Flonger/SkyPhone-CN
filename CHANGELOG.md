@@ -13,7 +13,7 @@ This independent community edition builds on [anandx/skydive-ios 0.30.0, build 1
 - Added short-lived caption summaries for Live Activities, with separate controls for captions and voice commands.
 - Added a Chinese keyboard extension, manual draft insertion and optional WeChat voice actions with local checks. The keyboard requires a matching App Group and leaves Full Access off.
 - Added offline checks for the local route, voice grammar, keyboard handoff and screen interpretation.
-- Replaced the upstream artwork with independent visual assets for this public distribution.
+- Restored the upstream Skydive rendering code and icon reference. Personal builds verify the separately fetched artwork against pinned SHA-256 digests.
 
 See [首次使用](Docs/SkyPhone-ZH.md), [113 使用指南](Docs/SkyPhone-113-ZH.md) and [English setup](Docs/setup.md).
 

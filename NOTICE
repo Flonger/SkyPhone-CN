@@ -8,4 +8,6 @@ See THIRD_PARTY_NOTICES.md and Licenses/.
 Modified by the SkyPhone CN project for the public 113 release.
 Based on anandx/skydive-ios at 6470130451b2d5246e930a66ccf7bd1a53e8a254.
 Changes include localization, connection handling, speech controls, keyboard,
-Live Activities and new independently drawn waveform assets. See MODIFICATIONS.md.
+Live Activities and a hash-verified personal artwork build step.
+The code license grants no rights to third-party artwork or trademarks.
+See MODIFICATIONS.md and THIRD_PARTY_NOTICES.md.

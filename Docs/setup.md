@@ -23,6 +23,12 @@ The build script checks dependency patches, prepares the Rust libraries, runs Xc
 
 Omit `--build` to prepare only the source copy on another OS. You can also fork the repository and manually run its build workflow from Actions in your fork. Review the workflow and your account's runner usage before starting. A successful run produces unsigned artifacts and requires no Apple signing credentials.
 
+## Personal artwork
+
+The README links to the original Skydive icon. The source archive omits the artwork files. For personal builds, the standard scripts fetch them from the pinned upstream revision and verify all seven SHA-256 digests. Third-party artwork and trademarks remain outside the code license. Do not publish the resulting assets or IPA.
+
+For offline artwork preparation, pass `--artwork-source "/path/to/skydive-ios"` to `prepare-external.py` or set `SKYPHONE_ARTWORK_SOURCE` to a checkout of commit `6470130451b2d5246e930a66ccf7bd1a53e8a254`. Other build dependencies may still require a network connection. For the native root project, `bash Scripts/build-macos.sh` handles this step. Before running XcodeGen manually, use `python3 Scripts/prepare-artwork.py` with the optional `--source` directory. Use `--check` to verify the existing files without downloading or writing anything.
+
 ## Sign and install
 
 For a first local build, enter the generated folder and create your local settings file. Keep an existing settings file if you already have one.

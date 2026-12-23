@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a separate SkyPhone build tree without the bundled VPN. Offline by default."""
+"""Create a separate SkyPhone build tree without the bundled VPN. Use --artwork-source for offline preparation."""
 import argparse
 import hashlib
 import json
@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -98,7 +99,7 @@ def check_inputs(root):
 def check_tree(root):
     app = root / "Examples/CellUseDemo"
     required = [
-        "Scripts/bootstrap.py", "Scripts/test-bootstrap.py", "Scripts/build-macos.sh",
+        "Scripts/bootstrap.py", "Scripts/test-bootstrap.py", "Scripts/build-macos.sh", "Scripts/prepare-artwork.py",
         "Scripts/build-glide-pairing.sh", "Scripts/enable-quick-launch.py", "Scripts/package-unsigned.py",
         "Patches/idevice-cryptex.patch", "Patches/pair-setup.rs", "Patches/phone-ddi.rs",
         "Patches/key-completion.rs", "Patches/quick-launch.rs", "Patches/png-input-loop.rs",
@@ -155,7 +156,7 @@ def check_extensions(info, activity, keyboard, *, packaged):
                 "扩展与应用包信息不匹配。")
 
 
-def prepare(output):
+def prepare(output, artwork_source=None):
     output = output.resolve()
     require(output != ROOT and ROOT not in output.parents, "请为副本选择主工程以外的新目录。")
     require(not output.exists(), "目标目录已存在。请另选新目录，不覆盖现有内容。")
@@ -163,7 +164,19 @@ def prepare(output):
     source_spec = ROOT / "project.yml"
     original = source_spec.read_bytes()
     variant = render_project(source_spec.read_text(encoding="utf-8"))
-    output.mkdir(parents=True, exist_ok=False)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    # A failed download or verification must not leave a partial destination.
+    with tempfile.TemporaryDirectory(prefix=".skyphone-", dir=output.parent) as tmp:
+        stage = Path(tmp) / "prepared"
+        stage.mkdir()
+        populate(stage, variant, artwork_source)
+        require(source_spec.read_bytes() == original, "构建期间主工程已变化，请检查。")
+        require(not output.exists(), "目标目录已存在，未覆盖。")
+        stage.rename(output)
+    return output
+
+
+def populate(output, variant, artwork_source):
     for name in DIRECTORIES:
         require(name not in exclude(ROOT, [name]), f"源目录不可为链接：{name}")
         shutil.copytree(ROOT / name, output / name, ignore=exclude)
@@ -171,6 +184,10 @@ def prepare(output):
         require(not (ROOT / name).is_symlink(), f"根目录文件不可为符号链接：{name}")
         shutil.copy2(ROOT / name, output / name)
     (output / "project.yml").write_bytes(variant.encode("utf-8"))
+    art = [sys.executable, str(output / "Scripts/prepare-artwork.py")]
+    if artwork_source is not None:
+        art.extend(["--source", str(artwork_source.resolve())])
+    subprocess.run(art, check=True)
     check_tree(output)
     require(not (output / "Config/SkyPhone.entitlements").exists(), "签名文件未清理。")
     require(not (output / "Config/Local.xcconfig").exists(), "不应包含本地签名设置。")
@@ -178,8 +195,6 @@ def prepare(output):
     activity = plistlib.loads((output / "Config/Activity.plist").read_bytes())
     keyboard = plistlib.loads((output / "Config/Keyboard.plist").read_bytes())
     check_extensions(info, activity, keyboard, packaged=False)
-    require(source_spec.read_bytes() == original, "构建期间主工程已变化，请检查。")
-    return output
 
 
 def check_package(path):
@@ -208,10 +223,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=DEFAULT, help="主工程之外的新目录")
     parser.add_argument("--build", action="store_true", help="在 macOS 运行原有构建脚本并检查未签名包")
+    parser.add_argument("--artwork-source", type=Path, help="从固定版本的本地上游源码目录读取图标等素材，不联网获取图片")
     args = parser.parse_args()
     if args.build and sys.platform != "darwin":
-        parser.error("--build 需要 macOS 与 Xcode 27。省略此参数即可离线生成构建副本。")
-    output = prepare(args.output)
+        parser.error("--build 需要 macOS 与 Xcode 27。省略此参数可生成构建副本，离线准备时请提供 --artwork-source。")
+    output = prepare(args.output, args.artwork_source)
     print(f"已生成仅外部 VPN 构建副本：{output}", flush=True)
     if args.build:
         build(output)

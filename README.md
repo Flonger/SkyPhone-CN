@@ -1,7 +1,7 @@
 <!-- Modified by the SkyPhone CN project for the public 113 release. -->
 <div align="center">
 
-<img src="Examples/CellUseDemo/App.xcassets/AppIcon.appiconset/Skydive.png" width="96" alt="SkyPhone CN 声波图标">
+<img src="https://raw.githubusercontent.com/anandx/skydive-ios/6470130451b2d5246e930a66ccf7bd1a53e8a254/Examples/CellUseDemo/App.xcassets/AppIcon.appiconset/Skydive.png" width="96" alt="Skydive 蓝云箭头图标">
 
 # SkyPhone CN
 
@@ -40,6 +40,8 @@ python3 Scripts/prepare-external.py --output ../SkyPhone-External --build
 
 在装有 Xcode 27 的 Mac 上按[构建指南](Docs/external-only-zh.md)准备工具。上面的命令生成独立的构建目录，不覆盖已有目录。未签名安装包位于 `../SkyPhone-External/SkyPhone-External-unsigned.ipa`，供自行签名。默认构建保留中文键盘和实时活动扩展，不内置 VPN。签名后请验证两个扩展和共享容器是否可用。
 
+个人构建会从固定的上游版本获取蓝云箭头图标、启动图和相关素材，并逐个核对 SHA-256。已有上游源码时，可用 [离线素材选项](Docs/external-only-zh.md#使用本地素材)。
+
 也可以 fork 本仓库，在自己的 Actions 页面手动运行 **SkyPhone CN iPhone**。工作流不需要 Apple ID、密码、签名证书或设备配对记录。请先查看自己账号的构建额度。
 
 ## 隐私与反馈
@@ -56,4 +58,4 @@ python3 Scripts/prepare-external.py --output ../SkyPhone-External --build
 
 基于 [SkyPhone iOS](https://github.com/anandx/skydive-ios/tree/6470130451b2d5246e930a66ccf7bd1a53e8a254) 和 [cell-use](https://github.com/Raynan00/cell-use/tree/61871a1df2ffe9850c13b599318b6c4e4292daee)，使用 [DeviceHub](https://github.com/JaviSoto/device-hub-ios)、[idevice](https://github.com/jkcoxson/idevice) 和 [WebRTC](https://github.com/stasel/WebRTC)，协议参考 [Freefall](https://github.com/colonelpanic8/freefall/blob/main/docs/protocol.md)。
 
-本分支的改动与上游原始代码按 [Apache-2.0](LICENSE) 许可提供。保留 [NOTICE](NOTICE) 和 [第三方声明](THIRD_PARTY_NOTICES.md)，依赖沿用各自许可证。公开版使用独立设计的声波图标和启动背景。详见[修改记录](MODIFICATIONS.md)。
+本分支的改动与上游原始代码按 [Apache-2.0](LICENSE) 许可提供。保留 [NOTICE](NOTICE) 和 [第三方声明](THIRD_PARTY_NOTICES.md)，依赖沿用各自许可证。页首图标直接引用上游原图。Skydive 图形和商标的权利归各自权利人所有，不在代码许可范围内。图像文件不随本仓库源码分发，含这些素材的构建仅供个人使用。详见[修改记录](MODIFICATIONS.md)。

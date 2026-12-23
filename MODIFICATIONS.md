@@ -2,10 +2,11 @@
 
 本分支基于 [anandx/skydive-ios 的 6470130 版本](https://github.com/anandx/skydive-ios/tree/6470130451b2d5246e930a66ccf7bd1a53e8a254) 修改。相对于上游，本分支加入中英文界面、外部网络通道、连接恢复、本地普通话校验、中文键盘、实时活动与操作结果核验。此清单由公开版文件与固定上游快照逐一比对生成。
 
-公开版不分发上游的第三方图标、标志、启动图与宣传图。保留文件路径以兼容工程引用。替代图案均由本仓库的 [生成脚本](Scripts/generate-brand.cjs) 独立绘制，图形网格也已重写。上游工作流改为手动构建，示例应用标识可由开发者自行替换。未包含个人签名、配对资料和本地构建历史。
+本仓库保留上游蓝云箭头的渲染代码。README 直接引用上游图标，个人构建使用 [素材脚本](Scripts/prepare-artwork.py) 从固定版本或本地上游源码中读取、核验图像。第三方图像文件和商标不在代码许可范围内。工作流改为手动构建，示例应用标识可自行替换。未包含个人签名、配对资料和本地构建历史。
 
 ## Modified or replaced files
 
+- `.gitignore`
 - `CHANGELOG.md`
 - `Config/Activity.plist`
 - `Config/Info.plist`
@@ -21,9 +22,6 @@
 - `Docs/runtime-integration.md`
 - `Docs/setup.md`
 - `Examples/CellUseDemo/AgentRunnerPanel.swift`
-- `Examples/CellUseDemo/App.xcassets/AppIcon.appiconset/Skydive.png`
-- `Examples/CellUseDemo/App.xcassets/LaunchBloom.imageset/bloom.png`
-- `Examples/CellUseDemo/App.xcassets/LaunchSky.imageset/sky.png`
 - `Examples/CellUseDemo/AudioHealth.swift`
 - `Examples/CellUseDemo/GlideAccount.swift`
 - `Examples/CellUseDemo/GlideDiagnostics.swift`
@@ -45,15 +43,10 @@
 - `Examples/CellUseDemo/SkydiveAudio.h`
 - `Examples/CellUseDemo/SkydiveAudio.m`
 - `Examples/CellUseDemo/SkydiveBridge.h`
-- `Examples/CellUseDemo/SkydiveGlass.swift`
-- `Examples/CellUseDemo/SkydiveHero.png`
 - `Examples/CellUseDemo/SkydiveRenderer.swift`
 - `Examples/CellUseDemo/TargetPicker.swift`
-- `Examples/SharedBrand/Brand.xcassets/SkydiveIcon.imageset/Icon.png`
-- `Examples/SharedBrand/Brand.xcassets/SkydiveMark.imageset/SkydiveMark.svg`
 - `Examples/SharedBrand/SessionNote.swift`
 - `Examples/SharedBrand/SkydiveAttributes.swift`
-- `Examples/SharedBrand/SkydiveEmblem.swift`
 - `Examples/SkydiveActivity/SkydiveWidget.swift`
 - `NOTICE`
 - `Patches/devicehub-media-diagnostics.patch`
@@ -64,6 +57,7 @@
 - `Scripts/build-macos.sh`
 - `Scripts/generate-probe-patch.py`
 - `Scripts/package-unsigned.py`
+- `Scripts/test-glass.sh`
 - `Scripts/test-live.sh`
 - `Scripts/test-renderer.sh`
 - `Scripts/verify-release.py`
@@ -96,7 +90,7 @@
 - `Examples/CellUseDemo/zh-Hans.lproj/Localizable.strings`
 - `Examples/KeyboardShared/KeyboardBridge.swift`
 - `Examples/SkyPhoneKeyboard/KeyboardViewController.swift`
-- `Scripts/generate-brand.cjs`
+- `Scripts/prepare-artwork.py`
 - `Scripts/prepare-external.py`
 - `Scripts/test-local-loop.c`
 - `Scripts/test-local-loop.py`

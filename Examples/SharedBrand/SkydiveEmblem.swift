@@ -1,7 +1,7 @@
-// Modified by the SkyPhone CN project for the public 113 release.
 import SwiftUI
 
-/// Compact and full-size versions of the independent SkyPhone CN waveform.
+/// Clip the rendered artwork to the original vector silhouette. Fill the
+/// mark's negative space so the dark cursor remains visible at small sizes.
 struct SkydiveEmblem: View {
     let size: CGFloat
     var compact = false

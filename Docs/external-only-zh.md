@@ -18,6 +18,18 @@ python3 Scripts/prepare-external.py --output ../SkyPhone-External --build
 
 只需准备副本时可省略 `--build`。这一步可在 Windows 使用 Python 3 完成。iOS 编译仍需有 Xcode 27 的 macOS 环境。
 
+## 使用本地素材
+
+个人构建默认从 [上游固定版本](https://github.com/anandx/skydive-ios/tree/6470130451b2d5246e930a66ccf7bd1a53e8a254) 获取 Skydive 蓝云箭头、启动背景及相关素材。脚本在构建副本里核验全部七个文件的 SHA-256，只有全部通过才会写入。已核验的文件可直接复用。图像文件没有纳入本仓库的 Apache-2.0 代码许可，请勿提交到仓库或公开分发包含这些素材的安装包。
+
+如果已有该版本的上游源码，指定它的根目录即可离线准备副本。将下面的路径换成实际目录，目录内应包含上游的 `Examples` 和 `Docs`。
+
+```sh
+python3 Scripts/prepare-external.py --output ../SkyPhone-External --artwork-source "/path/to/skydive-ios"
+```
+
+如需继续编译可在 Mac 上追加 `--build`。离线选项只针对图像素材，其他依赖仍可能需要联网。若选择根目录的内置 VPN 工程，`bash Scripts/build-macos.sh` 也会自动准备素材。可提前运行 `python3 Scripts/prepare-artwork.py --source "/path/to/skydive-ios"`，或把该目录设为环境变量 `SKYPHONE_ARTWORK_SOURCE`。手动使用 XcodeGen 时须先运行素材脚本。用 `python3 Scripts/prepare-artwork.py --check` 验证现有文件，不会下载或写入。校验不通过时请先移开冲突文件，再用固定版本重试。
+
 ## 在自己的 GitHub 仓库手动编译
 
 1. 在 GitHub 上派生[本项目](https://github.com/yzc090718-eng/SkyPhone-CN)，检查工作流和账户的 Actions 用量设置。源码就在根目录，构建无需额外上传压缩包。

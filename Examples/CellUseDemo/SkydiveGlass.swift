@@ -1,97 +1,136 @@
-// Modified by the SkyPhone CN project for the public 113 release.
 import Foundation
 import MetalKit
 import simd
 
-// Public edition. A polished superellipse and six separate round-ended ribs.
-// Geometry follows the unit-radius crest in Scripts/generate-brand.cjs.
+// Rings follow the two cubic contours of SkydiveMark.svg, in source artwork units.
+// Each profile gives the radius and depth of a section of the glass.
 private enum GlassGeometry {
     typealias Point = SIMD2<Float>
     struct Vertex {
         let position: SIMD4<Float>
         let normal: SIMD4<Float>
     }
-
+    static let flower: [Point] = [
+        Point(603.735,168.269),
+        Point(672.363,149.957),
+        Point(748.612,167.718),
+        Point(802.444,221.551),
+        Point(856.279,275.387),
+        Point(874.038,351.640),
+        Point(855.726,420.262),
+        Point(855.726,420.270),
+        Point(905.904,470.543),
+        Point(928.643,545.455),
+        Point(908.939,618.997),
+        Point(889.237,692.535),
+        Point(832.083,746.043),
+        Point(763.494,764.497),
+        Point(763.494,764.497),
+        Point(745.042,833.084),
+        Point(691.538,890.238),
+        Point(617.996,909.940),
+        Point(544.460,929.644),
+        Point(469.542,906.897),
+        Point(419.266,856.729),
+        Point(419.266,856.729),
+        Point(350.638,875.041),
+        Point(274.389,857.280),
+        Point(220.555,803.449),
+        Point(166.722,749.613),
+        Point(148.959,673.358),
+        Point(167.272,604.736),
+        Point(167.272,604.736),
+        Point(117.097,554.459),
+        Point(94.357,479.549),
+        Point(114.060,406.007),
+        Point(133.763,332.469),
+        Point(190.920,278.961),
+        Point(259.506,260.507),
+        Point(259.506,260.507),
+        Point(277.959,191.922),
+        Point(331.461,134.765),
+        Point(405.005,115.062),
+        Point(478.547,95.355),
+        Point(553.457,118.099),
+        Point(603.735,168.269),
+        Point(603.735,168.269)
+    ]
+    static let flowerSegments = "CCLCCLCCLCCLCCLCCL"
+    static let pointer: [Point] = [
+        Point(429.577,379.585),
+        Point(401.749,369.985),
+        Point(375.337,397.632),
+        Point(384.503,426.757),
+        Point(458.524,661.585),
+        Point(468.710,693.866),
+        Point(511.460,696.284),
+        Point(524.914,665.344),
+        Point(566.362,569.922),
+        Point(657.522,526.547),
+        Point(687.093,512.471),
+        Point(684.797,467.726),
+        Point(653.950,457.064),
+        Point(429.577,379.585)
+    ]
+    static let pointerSegments = "CLCLLCL"
     static func make() -> ([Vertex],[UInt32]) {
         var vertices = [Vertex]()
         var indices = [UInt32]()
-
-        // Each section is (radial scale, depth). Walk clockwise in screen
-        // coordinates, with an outward-facing normal on both sides of the rim.
-        func surface(count: Int, sections: [Point], raised: Bool,
-                     sample: (Int,Float) -> Point) {
-            let start = vertices.count
-            func position(_ row: Int, _ j: Int) -> SIMD3<Float> {
-                let section = sections[row]
-                let p = sample((j + count) % count, section.x)
-                return SIMD3(p.x, p.y, section.y)
-            }
-            for row in sections.indices {
-                for j in 0..<count {
-                    let p = position(row,j)
-                    let n: SIMD3<Float>
-                    if sections[row].x == 0 {
-                        n = SIMD3(0,0,row == 0 ? 1 : -1)
-                    } else {
-                        let tangent = position(row,j+1) - position(row,j-1)
-                        let across = position(min(row+1,sections.count-1),j) - position(row-1,j)
-                        n = normalize(cross(across,tangent))
+        func shell(_ path:[Point], _ segments:String, profile:[Point], raised:Bool) {
+            var contour = [Point]()
+            var i = 0
+            for op in segments {
+                let a = path[i]
+                let end = path[i+(op == "C" ? 3 : 1)]
+                let steps = op == "C" ? 32 : 10
+                if distance(a,end) > 0.1 {
+                    for k in 0..<steps {
+                        let f = Float(k)/Float(steps), g = 1-f
+                        var point = a*g + end*f
+                        if op == "C" {
+                            let left = a*(g*g*g) + path[i+1]*(3*f*g*g)
+                            let right = path[i+2]*(3*f*f*g) + end*(f*f*f)
+                            point = left + right
+                        }
+                        contour.append((point - Point(511.5,512.5))/404.5)
                     }
-                    vertices.append(Vertex(position:SIMD4(p,raised ? 1 : 0),
-                                           normal:SIMD4(n,sections[row].x)))
-                    guard row > 0 else { continue }
-                    let base = start + (row-1)*count
-                    let a = UInt32(base+j)
-                    let b = UInt32(base+(j+1)%count)
-                    let c = a+UInt32(count)
-                    let d = b+UInt32(count)
-                    if sections[row].x > 0 { indices.append(contentsOf:[a,c,d]) }
-                    if sections[row-1].x > 0 { indices.append(contentsOf:[a,d,b]) }
+                }
+                i += op == "C" ? 3 : 1
+            }
+            let count = contour.count
+            let offset = vertices.count
+            let center = raised ? Point(0,0.01) : .zero
+            func pos(_ row:Int,_ column:Int) -> SIMD3<Float> {
+                let p = center + (contour[(column+count)%count]-center)*profile[row].x
+                return SIMD3(p.x,p.y,profile[row].y)
+            }
+            for row in profile.indices {
+                for j in contour.indices {
+                    let here = pos(row,j)
+                    let tangent = pos(row,j+1)-pos(row,j-1)
+                    let slope = pos(min(row+1,profile.count-1),j)-pos(max(row-1,0),j)
+                    let normal = profile[row].x == 0 ? SIMD3<Float>(0,0,row == 0 ? 1 : -1) : normalize(cross(slope,tangent)) * (raised ? -1 : 1)
+                    vertices.append(Vertex(position:SIMD4(here,raised ? 1 : 0),normal:SIMD4(normal,profile[row].x)))
+                    if row > 0 {
+                        let a = UInt32(offset+(row-1)*count+j)
+                        let b = UInt32(offset+(row-1)*count+(j+1)%count)
+                        let c = a+UInt32(count), d = b+UInt32(count)
+                        indices += [a,c,d,a,d,b]
+                    }
                 }
             }
         }
-
-        let segments = 160
-        let perimeter: [Point] = (0..<segments).map { j in
-            let angle = Float(j) * (2 * Float.pi / Float(segments))
-            let x = cos(angle), y = sin(angle)
-            let power: Float = 3.2
-            let scale = pow(pow(abs(x),power) + pow(abs(y),power), -1 / power)
-            return Point(x * scale,y * scale)
-        }
-        surface(count:segments, sections:[
-            Point(0,0.104), Point(0.42,0.103), Point(0.74,0.099),
-            Point(0.875,0.091), Point(0.938,0.080), Point(0.966,0.066),
-            Point(0.987,0.046), Point(0.997,0.024), Point(1,0),
-            Point(0.997,-0.025), Point(0.98,-0.055), Point(0.944,-0.077),
-            Point(0.84,-0.093), Point(0.49,-0.103), Point(0,-0.106)
-        ], raised:false) { j, radius in
-            perimeter[j] * radius
-        }
-
-        let strokes: [(Float,Float,Float)] = [
-            (-0.600,-0.166,0.166), (-0.378,-0.395,0.315),
-            (-0.145,-0.609,0.480), ( 0.145,-0.450,0.601),
-            ( 0.378,-0.307,0.366), ( 0.600,-0.166,0.166)
-        ]
-        let halfWidth: Float = 0.077
-        let arc = 24
-        let caps: [Point] = (0..<(2*arc)).map { j in
-            let start: Float = j < arc ? .pi : 0
-            let angle = start + Float(j % arc) * Float.pi / Float(arc-1)
-            return Point(cos(angle),sin(angle))
-        }
-        for (x,top,bottom) in strokes {
-            surface(count:caps.count, sections:[
-                Point(0,0.151), Point(0.50,0.150), Point(0.78,0.146),
-                Point(0.93,0.139), Point(0.99,0.128), Point(1,0.119),
-                Point(1,0.078)
-            ], raised:true) { j, radius in
-                if radius == 0 { return Point(x,(top+bottom) * 0.5) }
-                let y = j < arc ? top + halfWidth : bottom - halfWidth
-                return Point(x,y) + caps[j] * (radius * halfWidth)
-            }
-        }
+        shell(flower,flowerSegments,profile:[
+            Point(0,0.238),Point(0.32,0.23),Point(0.62,0.206),Point(0.76,0.183),
+            Point(0.83,0.164),Point(0.88,0.144),Point(0.92,0.122),Point(0.95,0.099),
+            Point(0.974,0.073),Point(0.99,0.043),Point(0.998,0.018),Point(1,0),
+            Point(0.997,-0.053),Point(0.979,-0.098),Point(0.94,-0.132),Point(0.86,-0.154),
+            Point(0.62,-0.19),Point(0.32,-0.21),Point(0,-0.22)
+        ],raised:false)
+        shell(pointer,pointerSegments,profile:[
+            Point(0,0.307),Point(0.6,0.301),Point(0.89,0.292),Point(0.95,0.285),
+            Point(0.983,0.276),Point(1,0.262),Point(1,0.210)
+        ],raised:true)
         return (vertices,indices)
     }
 }
@@ -163,13 +202,13 @@ final class SkydiveGlass {
         float w = 1.0 - p.z*0.135;
         Surface s;
         s.pos = float4(p.x*zoom,-p.y*zoom+0.034*sin(t*1.2),0.5-0.4*p.z,w);
-        // Keep the moving crest inside the view during a fling.
+        // Keep the original 1.13x artwork scale inside the 1.2x canvas during a fling.
         s.pos.xy *= 1.13 / 1.2;
         s.pos.xy += float2(params.z,-params.w)*w;
-        s.uv = v.point.xy*0.407 + 0.5;
+        s.uv = v.point.xy*0.402 + 0.499;
         float3 normal = v.normal.xyz;
         if (v.point.w < 0.5) {
-            float3 dome = normalize(float3(v.point.xy*0.11,v.point.z < 0 ? -1.0 : 1.0));
+            float3 dome = normalize(float3(v.point.xy*0.33,v.point.z < 0 ? -1.0 : 1.0));
             normal = normalize(mix(dome,normal,smoothstep(0.64,0.985,v.normal.w)));
         }
         s.n = rotation*normal;
@@ -199,18 +238,17 @@ final class SkydiveGlass {
         float diffuse = dot(n,key);
         float3 col = art.sample(sampleArt,s.uv).rgb;
         if (s.raised > 0.5) {
-            // Porcelain inlays, with a cool bevel pale enough to remain clear
-            // as the emblem rotates through its full gesture range.
-            float bevel = smoothstep(0.68,1.0,s.radius);
-            col = mix(float3(0.992,0.999,1.0),float3(0.65,0.79,0.99),bevel*0.81);
-            col += float3(0.12,0.10,0.06)*(diffuse*bevel+glint+ribbon);
+            col = mix(float3(0.015,0.24,0.40),float3(0.014,0.019,0.28),smoothstep(0.33,0.64,s.uv.y));
+            col += float3(0.02,0.05,0.095)*diffuse;
+            col *= 1.0-0.48*smoothstep(0.95,1.0,s.radius);
+            col += float3(0.29,0.72,1.0)*(glint*0.83+ribbon*0.44+edge*0.32);
         } else {
-            // Restrict hard studio reflections to the curved outer shoulder.
-            float shoulder = smoothstep(0.50,0.95,s.radius);
-            col *= 0.925+0.075*diffuse;
-            col += shoulder*(float3(0.22,0.42,0.82)*ribbon+float3(0.84,0.92,1.0)*glint*0.70);
-            col = mix(col,float3(0.24,0.61,0.98),edge*0.59);
-            col += float3(0.28,0.67,0.98)*edge*0.26;
+            col *= 0.86+0.14*diffuse;
+            col += float3(0.08,0.15,0.19)*pow(saturate(dot(r,key)),5.0);
+            col += float3(0.29,0.58,0.8)*ribbon*0.63 + float3(0.88,0.99,1.0)*glint*0.50;
+            col = mix(col,float3(0.12,0.41,0.85),edge*0.62);
+            col += float3(0.27,0.73,1.0)*edge*0.28;
+            col += float3(0.12,0.27,0.34)*pow(saturate(dot(r,normalize(float3(-0.1,0.91,-0.4)))),16.0);
         }
         return float4(saturate(col),1);
     }

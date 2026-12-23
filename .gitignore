@@ -24,3 +24,12 @@ xcuserdata/
 *.key
 *.pfx
 last-run.json
+
+# Local third-party artwork for personal builds only.
+/Examples/CellUseDemo/App.xcassets/AppIcon.appiconset/Skydive.png
+/Examples/CellUseDemo/App.xcassets/LaunchBloom.imageset/bloom.png
+/Examples/CellUseDemo/App.xcassets/LaunchSky.imageset/sky.png
+/Examples/CellUseDemo/SkydiveHero.png
+/Examples/SharedBrand/Brand.xcassets/SkydiveIcon.imageset/Icon.png
+/Examples/SharedBrand/Brand.xcassets/SkydiveMark.imageset/SkydiveMark.svg
+/Docs/Brand/skydive.webp

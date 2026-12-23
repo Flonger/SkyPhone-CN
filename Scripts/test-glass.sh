@@ -1,6 +1,8 @@
 #!/bin/bash
+# Modified for SkyPhone CN to prepare the pinned artwork before the Metal test.
 set -eu
 cd "$(dirname "$0")/.."
+python3 Scripts/prepare-artwork.py
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cat > "$tmp/main.swift" <<'SWIFT'
