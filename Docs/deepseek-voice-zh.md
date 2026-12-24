@@ -75,3 +75,13 @@ DeepSeek TTS      POST https://api.deepseek.com/v1/tools/tts      （"say" → W
 - 处理一句的过程中会保持一段 16 kHz 的「保活」录音（不分析、不上传），让 App 在后台仍保持 audio 后台模式；`GlideHome` 的 `sceneChanged(streamingAudio: live.streaming || DeepSeekVoice.shared.running)` 让设备会话不被 30 秒后台租约掐断。开始听下一句时再换成正式的聆听录音。
 - 用法：首页 DeepSeek 入口点一下（已存 key 时会直接开跑并打开面板），或面板里点「开始语音会话」后直接说「打开计算器，然后输入 7 乘 8」或「打开设置，把屏幕亮度调低」。说完停顿约 1 秒；它会自己 `open` / `home` / 滑动 / 点击。执行期间可以留在 SkyPhone 或切到任意 App；回复后自动继续聆听。若它先 finish 了而任务没完，再补一句「继续」即可（每句最多 8 个动作）。
 - 限制：坐标点击依赖模型估算；`type` 只能输入 1–32 个可打印 ASCII，中文输入不支持；系统权限弹窗、锁屏密码、验证码只能由人处理；只支持竖屏；模型看不到 App 内部状态，跑偏时请直接说「停止」或点面板「停止」。
+
+
+## 首页会话 UI（与 ChatGPT 会话一致）
+
+- 首页主按钮仍是「连接 ChatGPT / 开始会话」；下方新增 DeepSeek 入口：未填 key 时显示「连接 DeepSeek（填写 API key）」，已存 key 且「手机控制」已连接时显示「开始 DeepSeek 语音」。点它**直接在首页开会话**（不弹面板）。
+- 会话运行时首页用与 ChatGPT 会话同一套呈现：SkydiveBloom 聆听动画、大标题状态（正在聆听 / 正在识别语音 / 正在看屏幕 / 正在操作手机 / 正在朗读 / 已暂停）、副标题显示当前状态；朗读回复时用「showsReply」大字号显示回复文本；底部用同一套玻璃按钮 **暂停/继续** 与 **停止**；底部提示「正在与 DeepSeek 共享屏幕和麦克风」。
+- Live Activity / 灵动岛：DeepSeek 会话复用 `SessionActivity`——开始 → ready/sharing；处理中 setProgress；回复走 `requestReply`（带通知的灵动岛预览）；朗读完回 sharing；暂停 → paused；停止/结束 → end()。
+- 后台：`sceneChanged(streamingAudio: live.streaming || DeepSeekVoice.shared.running)` + `DeepSeekVoice.shared.setBackgrounded(...)`；切到别的 App 不会被 30 秒租约掐断。
+- 面板（首页运行中入口时打开，或 设置 → DeepSeek 语音会话）现在只是**记录 / 密钥编辑器**：显示对话记录、状态、停止按钮；**关闭面板不会结束会话**（和 ChatGPT 会话一样，要到首页或面板点「停止」）。
+- 尚未对齐的部分：首页左上角的回复收件箱（ReplyInbox）、微信草稿/键盘桥、翻译/查看回复等 OpenAI 专属功能仍只对应 ChatGPT 会话；DeepSeek 的回复显示在首页回复行，不写入 OpenAI 收件箱。

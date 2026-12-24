@@ -24,6 +24,10 @@ import Observation
     private(set) var status = ""
     private(set) var lines: [Line] = []
     private(set) var running = false
+    private(set) var paused = false
+    /// The latest spoken reply, shown in the home screen's reply presentation.
+    private(set) var lastAssistant: String?
+    private let activity = SessionActivity()
 
     private var task: Task<Void, Never>?
     private var recorder: AVAudioRecorder?
@@ -43,6 +47,8 @@ import Observation
         guard !trimmed.isEmpty else { status = "请填写 DeepSeek API 密钥。"; return }
         running = true
         stopRequested = false
+        paused = false
+        lastAssistant = nil
         lines = []
         task = Task { [weak self] in
             await self?.run(model: model, key: trimmed, voice: voice)
@@ -60,8 +66,30 @@ import Observation
         player?.stop()
         player = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        activity.end()
+        paused = false
         phase = .idle
         if !status.isEmpty { status = "已停止" }
+    }
+
+    func pause() {
+        guard running, !paused else { return }
+        paused = true
+        status = "已暂停"
+        keepAlive?.stop()
+        recorder?.stop()
+        activity.update(.paused)
+    }
+
+    func resume(model: ProbeModel) {
+        guard running, paused else { return }
+        paused = false
+        status = "在听…请直接说出你的要求（说完停顿约 1 秒）"
+        activity.update(.sharing)
+    }
+
+    func setBackgrounded(_ value: Bool) {
+        activity.setBackgrounded(value)
     }
 
     // MARK: - Session loop
@@ -74,7 +102,9 @@ import Observation
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             running = false
             task = nil
+            paused = false
             phase = .idle
+            activity.end()
         }
         do {
             let audio = AVAudioSession.sharedInstance()
@@ -85,14 +115,22 @@ import Observation
                 status = "需要麦克风权限：请在系统设置中允许 SkyPhone 使用麦克风。"
                 return
             }
+            activity.setBackgrounded(model.backgrounded)
+            activity.start()
+            activity.update(.ready)
             var conversation: [String] = []
             while !Task.isCancelled && !stopRequested {
+                while paused && !Task.isCancelled && !stopRequested {
+                    try await Task.sleep(for: .milliseconds(150))
+                }
                 guard model.hasSession, model.latestFrame != nil else {
                     status = "手机控制连接已断开。请回到「设置 → 手机控制」重新连接。"
                     return
                 }
                 phase = .listening
                 status = "在听…请直接说出你的要求（说完停顿约 1 秒）"
+                activity.update(.sharing)
+                activity.setProgress(nil)
                 guard let wav = try await listen() else { continue }
                 try Task.checkCancellation()
                 // Hold the audio background mode while DeepSeek and the phone
@@ -100,6 +138,7 @@ import Observation
                 startKeepAlive()
                 phase = .transcribing
                 status = "DeepSeek 正在识别语音…"
+                activity.setProgress("正在识别语音…")
                 let heard = try await DeepSeekVoiceAPI.asr(wav: wav, key: key, session: session)
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !heard.isEmpty else {
@@ -120,6 +159,7 @@ import Observation
                     }
                     phase = .thinking
                     status = "DeepSeek 正在看屏幕…（第 \(steps + 1) 步）"
+                    activity.setProgress("正在看屏幕…")
                     guard let png = Self.pngData(frame.image) else { throw DeepSeekVoiceError.invalid }
                     let decision = try await DeepSeekVoiceAPI.decide(
                         goal: heard, image: VisionAgent.imageDataURL(for: png),
@@ -136,6 +176,7 @@ import Observation
                     }
                     phase = .acting
                     status = "正在执行：\(decision.action.kind)（第 \(steps + 1) 步）"
+                    activity.setProgress("正在操作手机…")
                     history.append(decision.action.kind)
                     let before = frame.metadata.receivedAt
                     try await execute(decision.action, model: model)
@@ -214,6 +255,7 @@ import Observation
         var lastVoice = Date()
         while !Task.isCancelled && !stopRequested {
             try await Task.sleep(for: .milliseconds(60))
+            if paused { return nil }
             rec.updateMeters()
             let power = rec.averagePower(forChannel: 0) // dBFS, -160 ... 0
             let now = Date()
@@ -300,6 +342,8 @@ import Observation
     private func speak(_ text: String, key: String, voice: String) async {
         phase = .speaking
         status = "DeepSeek 正在朗读…"
+        activity.setProgress(nil)
+        if let note = SessionNote(.reply, text) { _ = activity.requestReply(note) }
         do {
             let audio = try await DeepSeekVoiceAPI.tts(text: text, key: key, voice: voice, session: session)
             let p = try AVAudioPlayer(data: audio)
@@ -316,10 +360,12 @@ import Observation
             // Keep the text on screen; a TTS failure must not end the session.
             try? await Task.sleep(for: .seconds(1))
         }
+        activity.update(.sharing)
     }
 
     private func add(_ role: Line.Role, _ text: String) {
         lines.append(Line(role: role, text: text))
+        if role == .assistant { lastAssistant = text }
         if lines.count > 40 { lines.removeFirst(lines.count - 40) }
     }
 

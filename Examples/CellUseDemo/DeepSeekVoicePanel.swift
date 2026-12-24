@@ -93,6 +93,7 @@ struct DeepSeekVoicePanel: View {
         .navigationTitle(skyText("DeepSeek voice", "DeepSeek 语音会话"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { if key.isEmpty { key = DeepSeekKey.read() ?? "" } }
-        .onDisappear { controller.stop() }
+        // Closing this sheet does not end the session: the home screen shows the
+        // running session (listening, status, reply, pause/stop), like ChatGPT.
     }
 }

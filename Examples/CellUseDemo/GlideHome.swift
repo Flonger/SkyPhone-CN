@@ -299,6 +299,7 @@ struct GlideHome: View {
     }
 
     private var title: String {
+        if deepSeekVoice.running { return deepSeekPhaseTitle }
         if live.recovering { return skyText("Restoring connection…", "正在恢复连接…") }
         if reconnect != nil { return skyText("Getting ready…", "正在准备…") }
         if live.connected {
@@ -332,6 +333,7 @@ struct GlideHome: View {
         return canStart ? skyText("Ready to dive?", "准备好了吗？") : skyText("Connect this iPhone", "连接这台 iPhone")
     }
     private var subtitle: String {
+        if deepSeekVoice.running { return deepSeekSubtitle }
         if live.recovering {
             return skyText("Reconnecting will resume screen and microphone sharing with OpenAI. Tap Stop to cancel.",
                            "连接恢复后会继续向 OpenAI 共享屏幕和麦克风。轻点“停止”可取消恢复。")
@@ -374,7 +376,26 @@ struct GlideHome: View {
         return canStart ? skyText("Starting a session shares your microphone and entire screen, including visible notifications, with OpenAI.", "开始会话后，OpenAI 将收到麦克风音频和完整屏幕画面，包括屏幕上显示的通知。") : skyText("Set up screen sharing and touch control.", "设置屏幕共享和触控功能。")
     }
     private var showsReply: Bool {
-        live.active && !live.recovering && live.note != nil && live.issue == nil && !live.quietInput && !live.paused
+        if deepSeekVoice.running, deepSeekVoice.phase == .speaking, deepSeekVoice.lastAssistant != nil { return true }
+        return live.active && !live.recovering && live.note != nil && live.issue == nil && !live.quietInput && !live.paused
+    }
+
+    private var deepSeekPhaseTitle: String {
+        if deepSeekVoice.paused { return skyText("Paused", "已暂停") }
+        switch deepSeekVoice.phase {
+        case .listening, .recording: return skyText("Listening", "正在聆听")
+        case .transcribing: return skyText("Transcribing…", "正在识别语音…")
+        case .thinking: return skyText("Thinking…", "正在看屏幕…")
+        case .acting: return skyText("Working…", "正在操作手机…")
+        case .speaking: return skyText("Speaking…", "正在朗读…")
+        case .idle: return skyText("DeepSeek voice", "DeepSeek 语音")
+        }
+    }
+
+    private var deepSeekSubtitle: String {
+        if deepSeekVoice.paused { return skyText("Paused. Tap Resume to keep listening.", "已暂停。点「继续」恢复聆听。") }
+        if deepSeekVoice.phase == .speaking, let reply = deepSeekVoice.lastAssistant { return reply }
+        return deepSeekVoice.status
     }
 
     private var actionTitle: String {
@@ -547,6 +568,29 @@ struct GlideHome: View {
         .frame(maxWidth:stacked ? 360 : (live.connected ? 288 : 192))
     }
 
+    private var deepSeekSessionControls: some View {
+        let stacked = textSize >= .xxLarge
+        let layout = stacked ? AnyLayout(VStackLayout(spacing:12)) : AnyLayout(HStackLayout(spacing:14))
+        return GlassEffectContainer(spacing:4) {
+            layout {
+                Button {
+                    if deepSeekVoice.paused { deepSeekVoice.resume(model: model) } else { deepSeekVoice.pause() }
+                } label: {
+                    Label(deepSeekVoice.paused ? skyText("Resume", "继续") : skyText("Pause", "暂停"),
+                          systemImage: deepSeekVoice.paused ? "play.fill" : "pause.fill")
+                }
+                .buttonStyle(HomeGlassStyle(kind:.playback))
+                Button { deepSeekVoice.stop() } label: {
+                    Label(skyText("Stop", "停止"), systemImage: "stop.fill")
+                }
+                .buttonStyle(HomeGlassStyle(kind:.stop))
+                .accessibilityLabel(skyText("Stop session", "停止会话"))
+            }
+        }
+        .font(.headline)
+        .frame(maxWidth: stacked ? 360 : 288)
+    }
+
     private var helpButton: some View {
         Button { help = true } label: { HomeToolIcon(symbol:"questionmark") }
             .accessibilityLabel(skyText("Help", "使用帮助"))
@@ -597,11 +641,16 @@ struct GlideHome: View {
 
     private var deepSeekEntry: some View {
         Button {
+            // A running session is shown on the home screen itself (same orb, status,
+            // reply, pause/stop controls as the ChatGPT session). The panel is only
+            // the transcript/key editor.
             if deepSeekVoice.running { deepSeekOpen = true; return }
-            if let key = DeepSeekKey.read(), !key.isEmpty, model.hasSession {
+            guard model.hasSession else { setup = true; return }
+            if let key = DeepSeekKey.read(), !key.isEmpty {
                 deepSeekVoice.start(model: model, key: key, voice: DeepSeekKey.savedVoice)
+            } else {
+                deepSeekOpen = true
             }
-            deepSeekOpen = true
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "waveform").foregroundStyle(blue)
@@ -701,8 +750,8 @@ struct GlideHome: View {
                 } else {
                     SkydiveBloom(size:d,listening:live.streaming || deepSeekVoice.isListening,
                                  visible:!setup && !settings && !help && page == nil && !share && !authorize && !confirmAccountSwitch)
-                        .scaleEffect(reduceMotion ? 1 : (live.streaming ? 1.055 : (live.active || reconnect != nil ? 0.96 : 1)))
-                        .animation(reduceMotion ? nil : .spring(duration:0.45,bounce:0.19),value:live.streaming)
+                        .scaleEffect(reduceMotion ? 1 : (live.streaming || deepSeekVoice.isListening ? 1.055 : (live.active || reconnect != nil ? 0.96 : 1)))
+                        .animation(reduceMotion ? nil : .spring(duration:0.45,bounce:0.19),value:live.streaming || deepSeekVoice.isListening)
                         .animation(reduceMotion ? nil : .easeInOut(duration:0.22),value:live.active || reconnect != nil)
                         .overlay(alignment:.bottomTrailing) {
                             if (account.skydiveAccessDenied || account.availability == .unavailable) && !live.active {
@@ -813,6 +862,8 @@ struct GlideHome: View {
                 if live.active {
                     sessionControls
                     if live.streaming && !live.recovering { reconnectControl.padding(.top,12) }
+                } else if deepSeekVoice.running {
+                    deepSeekSessionControls
                 } else {
                     primaryAction
                     deepSeekEntry
@@ -839,6 +890,9 @@ struct GlideHome: View {
                 }
                 if live.streaming && !live.recovering {
                     Label(skyText("Sharing screen and microphone with OpenAI", "正在与 OpenAI 共享屏幕和麦克风"),systemImage:"dot.radiowaves.left.and.right")
+                        .font(.footnote).foregroundStyle(detailInk).padding(.top,18)
+                } else if deepSeekVoice.running {
+                    Label(skyText("Sharing screen and microphone with DeepSeek", "正在与 DeepSeek 共享屏幕和麦克风"),systemImage:"dot.radiowaves.left.and.right")
                         .font(.footnote).foregroundStyle(detailInk).padding(.top,18)
                 } else if !live.active && account.signedIn && canStart && reconnect == nil && !account.skydiveAccessDenied && !account.needsAccessDecision {
                     if showAccessConfirmation && live.issue == nil && !showVPNWarning {
@@ -1020,6 +1074,7 @@ struct GlideHome: View {
                 model.prepareForSettings()
             } else {
                 model.sceneChanged(isBackground:phase == .background, streamingAudio:live.streaming || DeepSeekVoice.shared.running)
+            DeepSeekVoice.shared.setBackgrounded(phase == .background)
             }
             if phase == .active { handleShortcut() }
         }

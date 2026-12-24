@@ -113,7 +113,7 @@ python3 Scripts/prepare-external.py --output ../SkyPhone-External --build
 
 ### DeepSeek 语音会话（实验）
 
-首页主按钮仍是「连接 ChatGPT / 开始会话」（原样保留）；**它下面新增了 DeepSeek 入口**：填一次 API key 保存到本机钥匙串（`WhenUnlockedThisDeviceOnly`，不进 iCloud），之后点 DeepSeek 入口即用已存 key 开始。整条链路走 DeepSeek：DeepSeek ASR → `deepseek-flash` 看屏幕决定动作或回答 → DeepSeek TTS 朗读；不调用 ChatGPT/OpenAI，也不需要 ChatGPT 登录。前提是先在「手机控制」里连上手机。支持整体控制手机：`home` / 按名称 `open` App / 后台保活继续聆听；设置里也保留「视觉模型」与「DeepSeek 语音会话」入口。详见 [deepseek-voice-zh.md](Docs/deepseek-voice-zh.md)。
+首页主按钮仍是「连接 ChatGPT / 开始会话」（原样保留）；**它下面新增了 DeepSeek 入口**：填一次 API key 保存到本机钥匙串（`WhenUnlockedThisDeviceOnly`，不进 iCloud），之后点 DeepSeek 入口即用已存 key 开始。整条链路走 DeepSeek：DeepSeek ASR → `deepseek-flash` 看屏幕决定动作或回答 → DeepSeek TTS 朗读；不调用 ChatGPT/OpenAI，也不需要 ChatGPT 登录。前提是先在「手机控制」里连上手机。支持整体控制手机：`home` / 按名称 `open` App / 后台保活继续聆听。**会话运行时首页复用 ChatGPT 会话的同一套 UI**：聆听动画、标题状态、回复大字显示、暂停/继续与停止按钮、Live Activity/灵动岛（通过 `SessionActivity`）；关闭面板不结束会话。设置里也保留「视觉模型」与「DeepSeek 语音会话」入口。详见 [deepseek-voice-zh.md](Docs/deepseek-voice-zh.md)。
 
 ### 微信输入、灵动岛与断线重连
 
