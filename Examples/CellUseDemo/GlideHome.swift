@@ -222,6 +222,8 @@ struct GlideHome: View {
     @State private var model = ProbeModel()
     @State private var account = GlideAccount()
     @State private var live = GlideLive()
+    @State private var deepSeekOpen = false
+    private var deepSeekVoice: DeepSeekVoice { .shared }
     @AppStorage("glide.connectedOnce") private var returning = false
     @State private var reconnect: Task<Void,Never>?
     @State private var confirmReconnect = false
@@ -585,6 +587,36 @@ struct GlideHome: View {
         .sheet(isPresented:$help) { HomeHelp(live:live) }
     }
 
+    /// Secondary entry under the main button: DeepSeek voice (key saved on this iPhone).
+    private var deepSeekEntryTitle: String {
+        if deepSeekVoice.running { return skyText("DeepSeek voice is running · Open", "DeepSeek 语音进行中 · 打开") }
+        if DeepSeekKey.read() == nil { return skyText("Connect DeepSeek (enter API key)", "连接 DeepSeek（填写 API key）") }
+        if !model.hasSession { return skyText("DeepSeek voice · connect phone control first", "DeepSeek 语音 · 请先连接手机控制") }
+        return skyText("Start DeepSeek voice", "开始 DeepSeek 语音")
+    }
+
+    private var deepSeekEntry: some View {
+        Button {
+            if deepSeekVoice.running { deepSeekOpen = true; return }
+            if let key = DeepSeekKey.read(), !key.isEmpty, model.hasSession {
+                deepSeekVoice.start(model: model, key: key, voice: DeepSeekKey.savedVoice)
+            }
+            deepSeekOpen = true
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "waveform").foregroundStyle(blue)
+                Text(deepSeekEntryTitle).font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(minHeight: 44)
+            .padding(.horizontal, 14)
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay { Capsule().strokeBorder(blue.opacity(0.25), lineWidth: 1) }
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 10)
+    }
+
     private var primaryAction: some View {
         Button {
             if let reconnect { SkyPhoneAnalytics.gate(.blocked, reason:.restoreCancelled); reconnect.cancel() }
@@ -667,7 +699,7 @@ struct GlideHome: View {
                                 .overlay { Circle().strokeBorder(.white,lineWidth:2) }
                         }.accessibilityHidden(true)
                 } else {
-                    SkydiveBloom(size:d,listening:live.streaming,
+                    SkydiveBloom(size:d,listening:live.streaming || deepSeekVoice.isListening,
                                  visible:!setup && !settings && !help && page == nil && !share && !authorize && !confirmAccountSwitch)
                         .scaleEffect(reduceMotion ? 1 : (live.streaming ? 1.055 : (live.active || reconnect != nil ? 0.96 : 1)))
                         .animation(reduceMotion ? nil : .spring(duration:0.45,bounce:0.19),value:live.streaming)
@@ -783,6 +815,7 @@ struct GlideHome: View {
                     if live.streaming && !live.recovering { reconnectControl.padding(.top,12) }
                 } else {
                     primaryAction
+                    deepSeekEntry
                     if account.skydiveAccessDenied && !account.checkingAccess && !account.busy {
                         Button(skyText("Switch ChatGPT account", "切换 ChatGPT 账号")) {
                             SkyPhoneAnalytics.gate(.blocked, reason:.accessDenied)
@@ -884,6 +917,9 @@ struct GlideHome: View {
                     problem = ""
                     live.clearSessionMessage()
                 }
+        }
+        .sheet(isPresented:$deepSeekOpen) {
+            NavigationStack { DeepSeekVoicePanel(model: model) }
         }
         .sheet(isPresented:$setup,onDismiss:{ finishingSetup = false }) {
             NavigationStack {

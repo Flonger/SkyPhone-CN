@@ -34,6 +34,7 @@ import Observation
     private var stopRequested = false
 
     var busy: Bool { running }
+    var isListening: Bool { running && (phase == .listening || phase == .recording) }
 
     func start(model: ProbeModel, key: String, voice: String) {
         guard !running else { return }

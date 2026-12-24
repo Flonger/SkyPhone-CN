@@ -1,6 +1,7 @@
 // DeepSeek voice pipeline: speech to text, vision decision, text to speech.
 // Every request goes to https://api.deepseek.com; no OpenAI / ChatGPT endpoint is used.
 import Foundation
+import Security
 import CellUse
 
 enum DeepSeekVoiceError: LocalizedError {
@@ -44,6 +45,56 @@ struct DeepSeekVoiceDecision: Sendable {
 
 /// Thin HTTP client for DeepSeek's speech and vision endpoints.
 /// The key stays in memory; the caller passes a URLSession so checks can inject a mock.
+/// The DeepSeek API key is kept in this app's Keychain item (after first use),
+/// so the home screen can start a voice session without asking again.
+enum DeepSeekKey {
+    private static let service = (Bundle.main.bundleIdentifier ?? "SkyPhone") + ".deepseek"
+    private static let account = "apiKey"
+
+    private static var query: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrService as String: service,
+         kSecAttrAccount as String: account]
+    }
+
+    static func read() -> String? {
+        var q = query
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess,
+              let data = item as? Data else { return nil }
+        let value = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value?.isEmpty == true ? nil : value
+    }
+
+    @discardableResult
+    static func save(_ value: String) -> Bool {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        let attributes: [String: Any] = [
+            kSecValueData as String: Data(trimmed.utf8),
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+        ]
+        var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if status == errSecItemNotFound {
+            var add = query
+            add.merge(attributes) { _, new in new }
+            status = SecItemAdd(add as CFDictionary, nil)
+        }
+        return status == errSecSuccess
+    }
+
+    static func clear() {
+        _ = SecItemDelete(query as CFDictionary)
+    }
+
+    static var savedVoice: String {
+        let value = UserDefaults.standard.string(forKey: "skyphone.deepseek.voice") ?? "stella"
+        return ["stella", "tide"].contains(value) ? value : "stella"
+    }
+}
+
 enum DeepSeekVoiceAPI {
     static let base = "https://api.deepseek.com"
     static let model = "deepseek-flash"

@@ -1,6 +1,10 @@
 # DeepSeek 语音会话（实验）：整条链路都走 DeepSeek
 
-入口：**设置（齿轮）→ DeepSeek 语音会话（实验）**（`DeepSeekVoicePanel.swift`、`DeepSeekVoice.swift`、`DeepSeekVoiceAPI.swift`）。
+入口有两个：
+- **首页主按钮下方**的 DeepSeek 入口（主按钮仍是「连接 ChatGPT / 开始会话」，未改）。未填 key 时显示「连接 DeepSeek（填写 API key）」，已存 key 且「手机控制」已连接时显示「开始 DeepSeek 语音」，点一下直接用已保存的 key 开跑；语音进行中显示「DeepSeek 语音进行中 · 打开」。
+- **设置（齿轮）→ DeepSeek 语音会话（实验）**。
+
+文件：`DeepSeekVoicePanel.swift`、`DeepSeekVoice.swift`、`DeepSeekVoiceAPI.swift`（`DeepSeekKey` 存 key）。
 
 这个面板自己实现了一个语音助手循环，**不调用 ChatGPT / OpenAI 的任何接口**：
 
@@ -22,8 +26,8 @@ DeepSeek TTS      POST https://api.deepseek.com/v1/tools/tts      （"say" → W
 
 ## 前置
 
-1. 已经按 CN 说明完成「设置 → 手机控制」的配对并保持连接（面板里的「开始语音会话」在未连接时是灰的）。
-2. 有 DeepSeek API key（`sk-...`，在 platform.deepseek.com 获取，账户有余额；ASR/TTS 按官方价目表计费）。
+1. 已经按 CN 说明完成「设置 → 手机控制」的配对并保持连接（面板里的「开始语音会话」在未连接时是灰的；首页 DeepSeek 入口在未连接时会先提示去「手机控制」）。
+2. 有 DeepSeek API key（`sk-...`，在 platform.deepseek.com 获取，账户有余额；ASR/TTS 按官方价目表计费）。在面板里输入后点 **保存到本机**（或直接开始会话也会保存）：存的是本机钥匙串项，`WhenUnlockedThisDeviceOnly`，不进 iCloud；首页的 DeepSeek 入口之后直接用它启动。
 3. 允许麦克风权限；App 需要在前台（回到桌面后录音/拍照节奏不保证）。
 
 ## 用法
@@ -69,5 +73,5 @@ DeepSeek TTS      POST https://api.deepseek.com/v1/tools/tts      （"say" → W
 
 - 动作词汇多了两个：`{"action":"home"}`（按 Home 键）与 `{"action":"open","name":"微信"}`（按显示名称让已配对的应用服务把已安装 App 切到前台；失败会自动回 Home，由模型看截图点图标）。系统提示词写明「You control the whole phone, not just one app」，要求按名称 `open` 先切 App，再在最新截图上继续。
 - 处理一句的过程中会保持一段 16 kHz 的「保活」录音（不分析、不上传），让 App 在后台仍保持 audio 后台模式；`GlideHome` 的 `sceneChanged(streamingAudio: live.streaming || DeepSeekVoice.shared.running)` 让设备会话不被 30 秒后台租约掐断。开始听下一句时再换成正式的聆听录音。
-- 用法：点「开始语音会话」后直接说「打开计算器，然后输入 7 乘 8」或「打开设置，把屏幕亮度调低」。说完停顿约 1 秒；它会自己 `open` / `home` / 滑动 / 点击。执行期间可以留在 SkyPhone 或切到任意 App；回复后自动继续聆听。若它先 finish 了而任务没完，再补一句「继续」即可（每句最多 8 个动作）。
+- 用法：首页 DeepSeek 入口点一下（已存 key 时会直接开跑并打开面板），或面板里点「开始语音会话」后直接说「打开计算器，然后输入 7 乘 8」或「打开设置，把屏幕亮度调低」。说完停顿约 1 秒；它会自己 `open` / `home` / 滑动 / 点击。执行期间可以留在 SkyPhone 或切到任意 App；回复后自动继续聆听。若它先 finish 了而任务没完，再补一句「继续」即可（每句最多 8 个动作）。
 - 限制：坐标点击依赖模型估算；`type` 只能输入 1–32 个可打印 ASCII，中文输入不支持；系统权限弹窗、锁屏密码、验证码只能由人处理；只支持竖屏；模型看不到 App 内部状态，跑偏时请直接说「停止」或点面板「停止」。

@@ -5,7 +5,8 @@ import CellUse
 struct DeepSeekVoicePanel: View {
     let model: ProbeModel
     @State private var key = ""
-    @State private var voice = "stella"
+    @State private var keySavedNote = ""
+    @AppStorage("skyphone.deepseek.voice") private var voice = "stella"
     private var controller: DeepSeekVoice { .shared }
     @FocusState private var editing: Bool
 
@@ -17,8 +18,8 @@ struct DeepSeekVoicePanel: View {
                 Text(skyText("Everything goes to DeepSeek: microphone audio → DeepSeek ASR → deepseek-flash sees the screen → one action or an answer → DeepSeek TTS speaks the reply. No ChatGPT / OpenAI endpoint is called.",
                              "整条链路都走 DeepSeek：麦克风录音 → DeepSeek ASR 转文字 → deepseek-flash 看屏幕并给出动作或回答 → DeepSeek TTS 朗读。不调用 ChatGPT / OpenAI。"))
                     .font(.subheadline)
-                Text(skyText("This panel replaces the voice loop only inside itself. The home-screen “Start session” button still uses the original OpenAI path — do not use it if you want DeepSeek only.",
-                             "这个面板自己替代语音会话；首页的「开始会话」仍是原来的 OpenAI 链路，不想用就别点它。"))
+                Text(skyText("The home screen keeps “Connect ChatGPT / Start session” as the main button; the DeepSeek entry below it (and Settings → DeepSeek voice) opens this panel.",
+                             "首页主按钮仍是「连接 ChatGPT / 开始会话」；它下面的 DeepSeek 入口（以及 设置 → DeepSeek 语音会话）会打开这里。"))
                     .font(.footnote).foregroundStyle(.secondary)
                 if !model.hasSession {
                     Label(skyText("Connect the iPhone first: Settings → Phone control (pairing, developer mode), then come back. Keep the app in the foreground.",
@@ -26,9 +27,25 @@ struct DeepSeekVoicePanel: View {
                           systemImage: "iphone")
                         .font(.footnote).foregroundStyle(.orange)
                 }
-                SecureField(skyText("DeepSeek API key", "DeepSeek API 密钥"), text: $key)
-                    .autocorrectionDisabled().textInputAutocapitalization(.never)
-                    .textFieldStyle(.roundedBorder).privacySensitive().focused($editing)
+                HStack(spacing: 8) {
+                    SecureField(skyText("DeepSeek API key", "DeepSeek API 密钥"), text: $key)
+                        .autocorrectionDisabled().textInputAutocapitalization(.never)
+                        .textFieldStyle(.roundedBorder).privacySensitive().focused($editing)
+                    Button(skyText("Save", "保存到本机")) {
+                        editing = false
+                        keySavedNote = DeepSeekKey.save(key)
+                            ? skyText("Saved on this iPhone", "已保存到本机")
+                            : skyText("Enter a key first", "请先填写密钥")
+                    }
+                    .buttonStyle(.bordered).controlSize(.small)
+                    .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+                if !keySavedNote.isEmpty {
+                    Text(keySavedNote).font(.footnote).foregroundStyle(.secondary)
+                }
+                Text(skyText("The key is stored in this iPhone’s Keychain (not in iCloud); the home screen’s DeepSeek entry then starts a session without asking again.",
+                             "密钥保存在本机钥匙串（不进 iCloud）；之后首页的 DeepSeek 入口可以直接开始会话，不用再填。"))
+                    .font(.footnote).foregroundStyle(.secondary)
                 Picker(skyText("Voice", "朗读声音"), selection: $voice) {
                     Text(skyText("Stella (female)", "Stella（女）")).tag("stella")
                     Text(skyText("Tide (male)", "Tide（男）")).tag("tide")
@@ -36,7 +53,9 @@ struct DeepSeekVoicePanel: View {
                 HStack {
                     Button {
                         editing = false
-                        controller.start(model: model, key: key, voice: voice)
+                        let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !trimmed.isEmpty { DeepSeekKey.save(trimmed) }
+                        controller.start(model: model, key: trimmed, voice: voice)
                     } label: {
                         Label(skyText("Start voice session", "开始语音会话"), systemImage: "waveform")
                             .frame(maxWidth: .infinity)
@@ -73,6 +92,7 @@ struct DeepSeekVoicePanel: View {
         }
         .navigationTitle(skyText("DeepSeek voice", "DeepSeek 语音会话"))
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { if key.isEmpty { key = DeepSeekKey.read() ?? "" } }
         .onDisappear { controller.stop() }
     }
 }

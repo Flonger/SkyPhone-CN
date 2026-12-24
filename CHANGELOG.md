@@ -11,7 +11,7 @@ Modified for [SkyPhone CN](https://github.com/yzc090718-eng/SkyPhone-CN). Upstre
 - The decision contract, safety rules and device transport are unchanged. The ChatGPT live-session code path is untouched.
 - See [视觉模型面板](Docs/vision-models-zh.md).
 - Added an experimental DeepSeek voice session: microphone recording → DeepSeek ASR → `deepseek-flash` (screen + text → one action or a spoken reply) → DeepSeek TTS, executed over the existing CellUse/DeviceHub phone control transport. No ChatGPT login or OpenAI endpoint is used.
-- The Settings screen now exposes both the vision model panel and the DeepSeek voice session.
+- The home screen keeps “Connect ChatGPT / Start session” as the primary button and adds a secondary DeepSeek voice entry below it; the DeepSeek API key is saved in the local Keychain (WhenUnlockedThisDeviceOnly) and the entry starts a session directly when phone control is connected. The Settings entries remain.
 - See [DeepSeek 语音会话](Docs/deepseek-voice-zh.md).
 - The DeepSeek voice session can now control the whole phone: added `home` and `open` (installed app by display name) actions, a keep-alive microphone recording that holds the audio background mode while DeepSeek and the phone-control loop work, and the home screen now keeps the device session alive while the DeepSeek voice session runs.
 
