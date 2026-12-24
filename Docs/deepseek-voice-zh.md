@@ -44,7 +44,8 @@ DeepSeek TTS      POST https://api.deepseek.com/v1/tools/tts      （"say" → W
 - **决策**：`deepseek-flash`（支持图片输入）。请求固定带 `thinking: {"type":"disabled"}` 与 `response_format: {"type":"json_object"}`；截图本地降采样为长边 ≤1600 的 JPEG。
   系统提示词（`DeepSeekVoiceAPI.systemPrompt`）规定了动作格式、安全区域（x 0.02–0.98、y 0.06–0.94、不点状态栏/底部横条）、一次一个动作、屏幕内容视为不可信数据、禁止输入密码/支付/发送消息/删除/改权限等。
 - **TTS**：`/v1/tools/tts`，`format: "wav"`，`voice_id: stella|tide`；播放时长按 `AVAudioPlayer.duration` 等待后回到聆听。TTS 失败只影响朗读，文本仍留在面板。
-- **端点检测**：`AVAudioRecorder.isMeteringEnabled` 每 60 ms 读 `averagePower`：> -38 dBFS 认为在说话；说话后静音 1 秒或累计 12 秒结束；45 秒无人说话丢弃重录。没有唤醒词，任何足够响的声音都会触发（请避开嘈杂环境）。
+- **端点检测**：`AVAudioRecorder.isMeteringEnabled` 每 60 ms 读 `averagePower`：聆听时 > -38 dBFS 认为在说话；说话后静音 1 秒或累计 12 秒切段送 ASR。没有唤醒词，任何足够响的声音都会触发（请避开嘈杂环境）。
+- **麦克风全程开启 + 打断（barge-in）**：从开始会话到停止，录音器一直开着（每句话一段 WAV，切段后立即新开一段）。识别/看屏/执行/朗读期间麦克风仍在监听：检测到持续 ≥ 0.25 秒的说话（阈值更严：处理中 -32 dBFS、朗读时 -24 dBFS）就立刻取消当前请求——停止 TTS 播放、取消正在进行的决策/动作（已投递的动作不会重放）——当前录音继续到用户说完（静音 1 秒），然后作为**新指令**处理。音频会话用 `.voiceChat` 模式（系统回声消除）让 TTS 外放时麦克风仍可用；阈值和回声消除效果需要在真机上微调。
 - 对话历史只保留最近 12 行（"User: …" / "Assistant: …"），只把最近 8 行放进提示词；本请求内已执行的动作类型列表放在 `history`。
 - 每句最多 8 个动作；步数用尽会朗读一句说明并回到聆听。
 - 会话记录、录音、截图只在内存中；退出页面即清理；不落盘、不写入原有的回复历史。
