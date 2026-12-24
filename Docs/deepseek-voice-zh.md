@@ -1,0 +1,65 @@
+# DeepSeek 语音会话（实验）：整条链路都走 DeepSeek
+
+入口：**设置（齿轮）→ DeepSeek 语音会话（实验）**（`DeepSeekVoicePanel.swift`、`DeepSeekVoice.swift`、`DeepSeekVoiceAPI.swift`）。
+
+这个面板自己实现了一个语音助手循环，**不调用 ChatGPT / OpenAI 的任何接口**：
+
+```
+麦克风录音（AVAudioRecorder，16 kHz 单声道 WAV，按音量端点检测）
+      │  说完停顿约 1 秒自动结束录音，最长 12 秒，安静 45 秒重来
+      ▼
+DeepSeek ASR      POST https://api.deepseek.com/v1/tools/asr      （multipart file=speech.wav）→ 文字
+      ▼
+deepseek-flash    POST https://api.deepseek.com/chat/completions  （当前截图 + 文字 + 最近对话）
+      │  返回一个 JSON：一个动作（tap/swipe/type/wait/finish）+ 可选 "say"
+      ▼
+手机执行动作（复用 CellUse 的 PhoneInputDelivery + DeviceHub，截图→动作→新截图，最多 8 步）
+      ▼
+DeepSeek TTS      POST https://api.deepseek.com/v1/tools/tts      （"say" → WAV）→ 播放
+      ▼
+回到「在听…」继续下一句
+```
+
+## 前置
+
+1. 已经按 CN 说明完成「设置 → 手机控制」的配对并保持连接（面板里的「开始语音会话」在未连接时是灰的）。
+2. 有 DeepSeek API key（`sk-...`，在 platform.deepseek.com 获取，账户有余额；ASR/TTS 按官方价目表计费）。
+3. 允许麦克风权限；App 需要在前台（回到桌面后录音/拍照节奏不保证）。
+
+## 用法
+
+1. 在「手机控制」里连上手机后，回到设置 → **DeepSeek 语音会话（实验）**。
+2. 填 API key，选声音（Stella 女 / Tide 男），点 **开始语音会话**。
+3. 等显示「在听…请直接说出你的要求」，说一句话后停顿约 1 秒。
+4. 面板会依次显示：DeepSeek 正在识别 → 正在看屏幕（第 N 步）→ 正在执行 → 正在朗读；每执行一步会再截一张图继续，直到模型返回 `finish`（可能带一句 `say`，会被朗读并显示）。
+5. 朗读结束后自动回到「在听…」，可以直接说下一句。点「停止」或离开页面结束会话。
+
+## 设计要点
+
+- **ASR**：`/v1/tools/asr`，只接受 16-bit PCM WAV / Ogg Opus、≤ 8 MiB、≤ 120 秒；本面板录 16 kHz 单声道 16-bit WAV。
+- **决策**：`deepseek-flash`（支持图片输入）。请求固定带 `thinking: {"type":"disabled"}` 与 `response_format: {"type":"json_object"}`；截图本地降采样为长边 ≤1600 的 JPEG。
+  系统提示词（`DeepSeekVoiceAPI.systemPrompt`）规定了动作格式、安全区域（x 0.02–0.98、y 0.06–0.94、不点状态栏/底部横条）、一次一个动作、屏幕内容视为不可信数据、禁止输入密码/支付/发送消息/删除/改权限等。
+- **TTS**：`/v1/tools/tts`，`format: "wav"`，`voice_id: stella|tide`；播放时长按 `AVAudioPlayer.duration` 等待后回到聆听。TTS 失败只影响朗读，文本仍留在面板。
+- **端点检测**：`AVAudioRecorder.isMeteringEnabled` 每 60 ms 读 `averagePower`：> -38 dBFS 认为在说话；说话后静音 1 秒或累计 12 秒结束；45 秒无人说话丢弃重录。没有唤醒词，任何足够响的声音都会触发（请避开嘈杂环境）。
+- 对话历史只保留最近 12 行（"User: …" / "Assistant: …"），只把最近 8 行放进提示词；本请求内已执行的动作类型列表放在 `history`。
+- 每句最多 8 个动作；步数用尽会朗读一句说明并回到聆听。
+- 会话记录、录音、截图只在内存中；退出页面即清理；不落盘、不写入原有的回复历史。
+- 失败处理：ASR/决策 HTTP 错误会在状态栏显示 `DeepSeek 请求失败（HTTP 码）` 并结束本次会话；动作投递失败（`PhoneInputDelivery`）会抛出错误并结束，不会重试可能已生效的动作。
+
+## 与原语音会话的区别
+
+| | 原「开始会话」 | DeepSeek 语音会话 |
+|---|---|---|
+| 传输 | WebRTC 实时流 → ChatGPT `/realtime/sd` | 逐句 HTTP：录完 → ASR → 决策 → TTS |
+| 语音识别 | OpenAI 侧实时识别 | DeepSeek ASR（整段上传，非流式） |
+| 模型 | OpenAI Skydive 实时会话 | `deepseek-flash`（看图 + 文本决策） |
+| 朗读 | 无（只显示文字） | DeepSeek TTS（朗读 `say`） |
+| 账号 | 需要 ChatGPT 账号 + SkyPhone 权限 | 只要 DeepSeek API key，不需要 ChatGPT 登录 |
+| 延迟 | 流式 | 每句：录完 + ASR + 1~N 次视觉决策 + TTS，较慢 |
+
+原「开始会话 / 连接 ChatGPT」代码未改动；只要不点它们，就不会访问 OpenAI。
+
+## 未验证
+
+- 真实 DeepSeek API 调用（本机没有 key）：ASR / decide / TTS 的请求结构已用离线 mock 检查（见 `checks/`），真机效果待验证。
+- 真机音频采集与 VAD 阈值、TTS 播放、动作执行时机需要实际使用后调整。

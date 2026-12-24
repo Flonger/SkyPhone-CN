@@ -10,6 +10,9 @@ Modified for [SkyPhone CN](https://github.com/yzc090718-eng/SkyPhone-CN). Upstre
 - Screenshots are downscaled locally to JPEG (longest side 1600 px) before upload; keys stay in memory and are cleared when a run starts.
 - The decision contract, safety rules and device transport are unchanged. The ChatGPT live-session code path is untouched.
 - See [视觉模型面板](Docs/vision-models-zh.md).
+- Added an experimental DeepSeek voice session: microphone recording → DeepSeek ASR → `deepseek-flash` (screen + text → one action or a spoken reply) → DeepSeek TTS, executed over the existing CellUse/DeviceHub phone control transport. No ChatGPT login or OpenAI endpoint is used.
+- The Settings screen now exposes both the vision model panel and the DeepSeek voice session.
+- See [DeepSeek 语音会话](Docs/deepseek-voice-zh.md).
 
 ## SkyPhone CN 0.32.0 · Build 113
 

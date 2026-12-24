@@ -111,6 +111,10 @@ python3 Scripts/prepare-external.py --output ../SkyPhone-External --build
 
 **设置（齿轮）→ 视觉模型 · DeepSeek / 自定义**（或「手机控制 → ⋯ → 其他控制选项」）里的短任务面板可切换视觉模型：DeepSeek 官方（`deepseek-flash`，支持图片输入）或任意 OpenAI 兼容的 Chat Completions 接口（完整地址 + 模型名 + API 密钥）。它只做「截图 → 一个动作 → 再截图」的监督式短循环，最多 6 个输入、28 秒窗口，不调用 ChatGPT 语音会话，也不需要登录 ChatGPT。[用法与限制](Docs/vision-models-zh.md)
 
+### DeepSeek 语音会话（实验）
+
+想整条链路都走 DeepSeek：**设置（齿轮）→ DeepSeek 语音会话（实验）**。它用 DeepSeek ASR 识别麦克风录音 → `deepseek-flash` 看屏幕决定动作或回答 → DeepSeek TTS 朗读回复，不调用 ChatGPT/OpenAI，也不需要 ChatGPT 登录。前提是先在「手机控制」里连上手机、填 DeepSeek API key。[用法与限制](Docs/deepseek-voice-zh.md)
+
 ### 微信输入、灵动岛与断线重连
 
 - **微信输入**　先按[键盘自检](Docs/external-only-zh.md#键盘自检)确认主 App 和键盘签名使用同一个 App Group。在 iPhone「设置 → 通用 → 键盘 → 键盘 → 添加新键盘」里添加「SkyPhone 中文输入」，无需开启完全访问。回到「设置 → 微信与键盘输入」试填。只需拟稿时保持「微信语音直发」关闭。要测试直发，先阅读[操作条件](Docs/SkyPhone-113-ZH.md#微信输入和直发)，再单独开启并用「文件传输助手」测试。结果不明确就先检查聊天，避免重复发送。
