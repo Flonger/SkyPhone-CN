@@ -274,6 +274,8 @@ private enum SkyAppMessages {
 
         // Local task feedback
         "Three actions reached. Check the result.": "已完成 3 个操作，请检查结果。",
+        "Action limit reached. Check the result.": "已达到操作次数上限，请检查结果。",
+        "Model settings are incomplete. Check the model and endpoint.": "模型设置不完整，请检查模型名和接口地址。",
         "Model stopped. Check the result.": "任务已停止，请检查结果。",
         "Vision stopped. Check the connection or try a simpler task.": "视觉控制已停止。请检查网络连接，或尝试更简单的任务。",
 

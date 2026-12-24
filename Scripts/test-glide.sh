@@ -12,7 +12,7 @@ precondition(GlideCommand.local("TYPE Hello") == .typeText("Hello"))
 precondition(GlideCommand.local("Type " + String(repeating:"x",count:33)) == nil)
 precondition(GlideCommand.local("send email") == nil)
 func parse(_ json: String) -> PhoneAction? {
-    try? JSONDecoder().decode(GlideAgent.Reply.self, from: Data(json.utf8)).validated()
+    try? JSONDecoder().decode(VisionAgent.Reply.self, from: Data(json.utf8)).validated()
 }
 precondition(parse(#"{"action":"tap","x":0.2,"y":0.4}"#) == .tap(x:0.2,y:0.4))
 precondition(parse(#"{"action":"tap","x":1.2,"y":0.4}"#) == nil)
@@ -42,5 +42,5 @@ let missing = try await agent.nextAction(for: sample(["Music"]))
 precondition(missing.action == .finish)
 print("13 Glide checks passed")
 SWIFT
-swiftc -swift-version 6 -I "$tmp" -L "$tmp" -lCellUse -Xlinker -rpath -Xlinker "$tmp" Examples/CellUseDemo/GlideAgent.swift "$tmp/main.swift" -o "$tmp/check"
+swiftc -swift-version 6 -I "$tmp" -L "$tmp" -lCellUse -Xlinker -rpath -Xlinker "$tmp" Examples/CellUseDemo/VisionAgent.swift "$tmp/main.swift" -o "$tmp/check"
 "$tmp/check"

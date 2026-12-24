@@ -3,6 +3,14 @@
 
 Modified for [SkyPhone CN](https://github.com/yzc090718-eng/SkyPhone-CN). Upstream credits and license terms are preserved in [NOTICE](NOTICE), [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
+## Fork: switchable vision model panel
+
+- Replaced the demo-only OpenAI Vision panel with a vision-model decision layer backed by DeepSeek (`deepseek-flash`, chat completions with image input) or any OpenAI-compatible chat completions endpoint.
+- The panel can switch provider, model, endpoint and JSON mode; only the DeepSeek preset sends `thinking: {"type": "disabled"}`.
+- Screenshots are downscaled locally to JPEG (longest side 1600 px) before upload; keys stay in memory and are cleared when a run starts.
+- The decision contract, safety rules and device transport are unchanged. The ChatGPT live-session code path is untouched.
+- See [视觉模型面板](Docs/vision-models-zh.md).
+
 ## SkyPhone CN 0.32.0 · Build 113
 
 This independent community edition builds on [anandx/skydive-ios 0.30.0, build 107](https://github.com/anandx/skydive-ios/tree/6470130451b2d5246e930a66ccf7bd1a53e8a254). The public source includes these changes from that baseline.

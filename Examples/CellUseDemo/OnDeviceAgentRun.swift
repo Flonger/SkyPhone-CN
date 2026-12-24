@@ -33,9 +33,10 @@ final class OnDeviceAgentRun {
         var configuration = PhoneActionRunner.Configuration()
         if demo == "Glide" {
             configuration.initialDelay = 4
-            configuration.decisionTimeout = 10
-            configuration.maximumDecisionFrameAge = 10
-            configuration.maximumDecisions = 4
+            configuration.decisionTimeout = 15
+            configuration.maximumDecisionFrameAge = 15
+            configuration.maximumDecisions = 8
+            configuration.runTimeout = 28
         }
         if extended { configuration.initialDelay = 60; configuration.runTimeout = 95 }
         self.demo = demo

@@ -1,5 +1,6 @@
 // Modified by the SkyPhone CN project for the public 113 release.
 // Modified for the personal SkyPhone bilingual and shared-VPN edition. See Docs/SkyPhone-ZH.md.
+// Modified: switchable vision model (DeepSeek official or a custom OpenAI-compatible endpoint).
 import SwiftUI
 import CellUse
 
@@ -9,21 +10,67 @@ struct GlidePanel: View {
     @State private var command = "Scroll down"
     @State private var key = ""
     @State private var confirm = false
+    @AppStorage("skyphone.vision.v1.provider") private var providerRaw = VisionModelChoice.Provider.deepseek.rawValue
+    @AppStorage("skyphone.vision.v1.model") private var modelName = VisionModelChoice.deepSeekModel
+    @AppStorage("skyphone.vision.v1.endpoint") private var endpoint = VisionModelChoice.deepSeekEndpoint
+    @AppStorage("skyphone.vision.v1.jsonMode") private var jsonMode = true
     @FocusState private var editing: Bool
+
+    private var provider: VisionModelChoice.Provider {
+        VisionModelChoice.Provider(rawValue: providerRaw) ?? .deepseek
+    }
+
+    private var choice: VisionModelChoice {
+        VisionModelChoice(provider: provider, model: modelName,
+                          endpoint: provider == .deepseek ? VisionModelChoice.deepSeekEndpoint : endpoint,
+                          jsonMode: provider == .deepseek ? true : jsonMode)
+    }
+
+    private var canStart: Bool {
+        guard vision else { return GlideCommand.local(command) != nil || LabelAgent.label(command) != nil }
+        return choice.isValid
+            && !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Picker(skyText("Control mode", "控制模式"), selection: $vision) {
                 Text(skyText("Local", "本地")).tag(false)
-                Text(skyText("OpenAI Vision", "OpenAI 视觉")).tag(true)
+                Text(skyText("Vision model", "视觉模型")).tag(true)
             }.pickerStyle(.segmented)
             Text(skyText("What should I do?", "想让我做什么？")).font(.title2.bold())
             TextField(skyText("Type or dictate a command", "输入或听写指令"), text: $command, axis: .vertical)
                 .lineLimit(1...4).focused($editing).textFieldStyle(.roundedBorder)
             if vision {
-                SecureField(skyText("OpenAI API key", "OpenAI API 密钥"), text: $key)
+                Picker(skyText("Provider", "服务商"), selection: $providerRaw) {
+                    Text("DeepSeek").tag(VisionModelChoice.Provider.deepseek.rawValue)
+                    Text(skyText("Custom (OpenAI-compatible)", "自定义（OpenAI 兼容）"))
+                        .tag(VisionModelChoice.Provider.custom.rawValue)
+                }.pickerStyle(.segmented)
+                TextField(skyText("Model", "模型"), text: $modelName)
+                    .autocorrectionDisabled().textInputAutocapitalization(.never)
+                    .textFieldStyle(.roundedBorder)
+                if provider == .custom {
+                    TextField(skyText("Chat completions URL", "接口地址（完整 …/chat/completions）"), text: $endpoint)
+                        .autocorrectionDisabled().textInputAutocapitalization(.never)
+                        .keyboardType(.URL).textFieldStyle(.roundedBorder)
+                    Toggle(skyText("JSON mode (turn off if the provider rejects response_format)", "JSON 模式（服务商不支持 response_format 时关闭）"),
+                           isOn: $jsonMode)
+                        .font(.footnote)
+                }
+                SecureField(skyText("API key", "API 密钥"), text: $key)
                     .autocorrectionDisabled().textInputAutocapitalization(.never)
                     .textFieldStyle(.roundedBorder).privacySensitive().focused($editing)
-                Text(skyText("Up to 3 actions. Each step sends your command and a full screenshot to OpenAI. API charges apply. Use only non-sensitive test screens. Taps can miss.", "最多执行 3 个操作。每一步都会将指令和完整截屏发送至 OpenAI，并产生 API 费用。请仅使用不含敏感信息的测试页面，点击位置可能有偏差。"))
+                if provider == .deepseek {
+                    Text(skyText("Up to 6 actions. Each step sends your command and a screenshot to DeepSeek at api.deepseek.com. DeepSeek API charges apply. Keep test screens non-sensitive. Taps can miss.", "最多执行 6 个操作。每一步都会将指令和截屏发送至 DeepSeek（api.deepseek.com），并产生 DeepSeek API 费用。请仅使用不含敏感信息的测试页面，点击位置可能有偏差。"))
+                } else {
+                    Text(skyText("Up to 6 actions. Each step sends your command and a screenshot to the endpoint above. The provider's API charges apply. Keep test screens non-sensitive. Taps can miss.", "最多执行 6 个操作。每一步都会将指令和截屏发送至上面的接口地址，并产生该服务商的 API 费用。请仅使用不含敏感信息的测试页面，点击位置可能有偏差。"))
+                }
+                if !choice.isValid {
+                    Text(skyText("Enter a model and a valid http(s) chat completions URL.", "请输入模型名和有效的 http(s) 接口地址。"))
+                        .font(.footnote).foregroundStyle(.orange)
+                }
             } else {
                 HStack {
                     ForEach(["Scroll down", "Tap General", "Type Hello"], id: \.self) { sample in
@@ -47,15 +94,16 @@ struct GlidePanel: View {
                 } label: {
                     Label(skyText("Start task", "开始任务"), systemImage: "play.fill").frame(maxWidth: .infinity)
                 }.buttonStyle(.borderedProminent).controlSize(.large)
-                .disabled(!model.canArmControlDemo || (vision ? key.isEmpty || command.isEmpty : GlideCommand.local(command) == nil && LabelAgent.label(command) == nil))
+                .disabled(!model.canArmControlDemo || !canStart)
                 if !model.canArmControlDemo { Text(skyText("Return to phone setup to connect.", "请返回手机设置页面完成连接。")).foregroundStyle(.secondary) }
             }
         }
         .font(.subheadline)
         .padding().background(.indigo.opacity(0.07), in: RoundedRectangle(cornerRadius: 22))
-        .confirmationDialog(vision ? skyText("Send screenshots to OpenAI and allow up to 3 actions?", "允许向 OpenAI 发送截屏并执行最多 3 个操作？") : skyText("Allow one action in the next app?", "允许在下一个 App 中执行一次操作？"), isPresented: $confirm, titleVisibility: .visible) {
+        .confirmationDialog(vision ? skyText("Send screenshots to the selected service and allow up to 6 actions?", "允许向所选服务发送截屏并执行最多 6 个操作？") : skyText("Allow one action in the next app?", "允许在下一个 App 中执行一次操作？"), isPresented: $confirm, titleVisibility: .visible) {
             Button(skyText("Start and switch apps", "开始并切换 App")) {
-                model.armGlide(goal: command, key: vision ? key.trimmingCharacters(in: .whitespacesAndNewlines) : nil)
+                model.armGlide(goal: command, key: vision ? key.trimmingCharacters(in: .whitespacesAndNewlines) : nil,
+                               choice: choice)
                 key = ""
             }
         }
