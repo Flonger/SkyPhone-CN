@@ -109,7 +109,7 @@ python3 Scripts/prepare-external.py --output ../SkyPhone-External --build
 
 ### 视觉模型面板（DeepSeek / 自定义）
 
-「手机控制 → ⋯ → 其他控制选项」里的短任务面板可切换视觉模型：DeepSeek 官方（`deepseek-flash`，支持图片输入）或任意 OpenAI 兼容的 Chat Completions 接口（完整地址 + 模型名 + API 密钥）。它只做「截图 → 一个动作 → 再截图」的监督式短循环，最多 6 个输入、28 秒窗口，不调用 ChatGPT 语音会话，也不需要登录 ChatGPT。[用法与限制](Docs/vision-models-zh.md)
+**设置（齿轮）→ 视觉模型 · DeepSeek / 自定义**（或「手机控制 → ⋯ → 其他控制选项」）里的短任务面板可切换视觉模型：DeepSeek 官方（`deepseek-flash`，支持图片输入）或任意 OpenAI 兼容的 Chat Completions 接口（完整地址 + 模型名 + API 密钥）。它只做「截图 → 一个动作 → 再截图」的监督式短循环，最多 6 个输入、28 秒窗口，不调用 ChatGPT 语音会话，也不需要登录 ChatGPT。[用法与限制](Docs/vision-models-zh.md)
 
 ### 微信输入、灵动岛与断线重连
 

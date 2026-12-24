@@ -10,7 +10,7 @@
 
 ## 怎么用
 
-1. 打开「手机控制」并完成配对，看到「设置完成」后点右上角 **⋯ → 其他控制选项**。
+1. 入口有两个：**设置（齿轮）→ 视觉模型 · DeepSeek / 自定义**（随时可看；要先在「手机控制」里完成配对连接，面板里的「开始任务」才可用），或「手机控制」页右上角 **⋯ → 其他控制选项**。
 2. 控制模式选 **视觉模型**。
 3. 服务商：
    - **DeepSeek**：接口地址固定为 `https://api.deepseek.com/chat/completions`，默认模型 `deepseek-flash`（支持图片输入）。请求自动带 `thinking: {"type":"disabled"}` 与 `response_format: {"type":"json_object"}`。

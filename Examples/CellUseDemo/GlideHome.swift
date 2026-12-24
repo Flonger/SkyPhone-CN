@@ -1160,6 +1160,14 @@ private struct SkydiveSettings: View {
                     } label: {
                         settingLabel(skyText("WeChat & Keyboard Input", "微信与键盘输入"), icon:"keyboard", color:.green)
                     }
+                    NavigationLink {
+                        ScrollView { GlidePanel(model:model).padding() }
+                            .navigationTitle(skyText("Vision model", "视觉模型"))
+                            .navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        settingLabel(skyText("Vision model · DeepSeek / custom", "视觉模型 · DeepSeek / 自定义"), icon: "eye", color: .purple)
+                    }
+                    .disabled(live.active)
                     Button { destination = .phone } label: {
                         settingLabel(skyText("Phone control", "手机控制"), icon: "iphone", color: .blue, disclosure: true)
                     }
