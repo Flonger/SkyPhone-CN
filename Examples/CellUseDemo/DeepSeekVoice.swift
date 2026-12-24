@@ -48,6 +48,7 @@ import Observation
     private var speaking = false          // VAD state inside the current segment
     private var speechStart = Date()
     private var lastVoice = Date()
+    private var lastLevelShown = Date.distantPast
     private var player: AVAudioPlayer?
     private let session = URLSession(configuration: .ephemeral)
     private var stopRequested = false
@@ -155,6 +156,9 @@ import Observation
                         if !speaking { speaking = true; speechStart = now }
                         lastVoice = now
                         if phase != .recording { phase = .recording }
+                    } else if now.timeIntervalSince(lastLevelShown) > 0.5 {
+                        lastLevelShown = now
+                        status = "在听…（麦克风 \(Int(power)) dB）"
                     }
                     if speaking {
                         if now.timeIntervalSince(lastVoice) > 1.0 || now.timeIntervalSince(speechStart) > 12 {
@@ -219,8 +223,14 @@ import Observation
         stopSegment(discard: true)
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("skyphone-deepseek-voice-\(UUID().uuidString).wav")
-        guard let rec = try? AVAudioRecorder(url: url, settings: Self.recordSettings), rec.record() else {
+        guard let rec = try? AVAudioRecorder(url: url, settings: Self.recordSettings) else {
             try? FileManager.default.removeItem(at: url)
+            return
+        }
+        rec.isMeteringEnabled = true
+        guard rec.record() else {
+            try? FileManager.default.removeItem(at: url)
+            status = "无法开始录音。请检查麦克风是否被其他 App 占用。"
             return
         }
         recorder = rec
