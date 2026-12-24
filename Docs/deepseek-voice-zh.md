@@ -63,3 +63,11 @@ DeepSeek TTS      POST https://api.deepseek.com/v1/tools/tts      （"say" → W
 
 - 真实 DeepSeek API 调用（本机没有 key）：ASR / decide / TTS 的请求结构已用离线 mock 检查（见 `checks/`），真机效果待验证。
 - 真机音频采集与 VAD 阈值、TTS 播放、动作执行时机需要实际使用后调整。
+
+
+## 整体控制手机（home / open / 后台保活）
+
+- 动作词汇多了两个：`{"action":"home"}`（按 Home 键）与 `{"action":"open","name":"微信"}`（按显示名称让已配对的应用服务把已安装 App 切到前台；失败会自动回 Home，由模型看截图点图标）。系统提示词写明「You control the whole phone, not just one app」，要求按名称 `open` 先切 App，再在最新截图上继续。
+- 处理一句的过程中会保持一段 16 kHz 的「保活」录音（不分析、不上传），让 App 在后台仍保持 audio 后台模式；`GlideHome` 的 `sceneChanged(streamingAudio: live.streaming || DeepSeekVoice.shared.running)` 让设备会话不被 30 秒后台租约掐断。开始听下一句时再换成正式的聆听录音。
+- 用法：点「开始语音会话」后直接说「打开计算器，然后输入 7 乘 8」或「打开设置，把屏幕亮度调低」。说完停顿约 1 秒；它会自己 `open` / `home` / 滑动 / 点击。执行期间可以留在 SkyPhone 或切到任意 App；回复后自动继续聆听。若它先 finish 了而任务没完，再补一句「继续」即可（每句最多 8 个动作）。
+- 限制：坐标点击依赖模型估算；`type` 只能输入 1–32 个可打印 ASCII，中文输入不支持；系统权限弹窗、锁屏密码、验证码只能由人处理；只支持竖屏；模型看不到 App 内部状态，跑偏时请直接说「停止」或点面板「停止」。

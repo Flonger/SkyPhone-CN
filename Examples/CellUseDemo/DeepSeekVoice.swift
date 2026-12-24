@@ -16,6 +16,10 @@ import Observation
         let text: String
     }
 
+    /// One session owns the microphone; the home screen reads `running` to keep
+    /// the device session alive while the app is in the background.
+    static let shared = DeepSeekVoice()
+
     private(set) var phase: Phase = .idle
     private(set) var status = ""
     private(set) var lines: [Line] = []
@@ -23,6 +27,8 @@ import Observation
 
     private var task: Task<Void, Never>?
     private var recorder: AVAudioRecorder?
+    private var keepAlive: AVAudioRecorder?
+    private var keepAliveURL: URL?
     private var player: AVAudioPlayer?
     private let session = URLSession(configuration: .ephemeral)
     private var stopRequested = false
@@ -49,6 +55,7 @@ import Observation
         running = false
         recorder?.stop()
         recorder = nil
+        stopKeepAlive()
         player?.stop()
         player = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -61,6 +68,7 @@ import Observation
     private func run(model: ProbeModel, key: String, voice: String) async {
         defer {
             recorder?.stop(); recorder = nil
+            stopKeepAlive()
             player?.stop(); player = nil
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             running = false
@@ -86,6 +94,9 @@ import Observation
                 status = "在听…请直接说出你的要求（说完停顿约 1 秒）"
                 guard let wav = try await listen() else { continue }
                 try Task.checkCancellation()
+                // Hold the audio background mode while DeepSeek and the phone
+                // control loop work, so the session survives leaving SkyPhone.
+                startKeepAlive()
                 phase = .transcribing
                 status = "DeepSeek 正在识别语音…"
                 let heard = try await DeepSeekVoiceAPI.asr(wav: wav, key: key, session: session)
@@ -113,7 +124,7 @@ import Observation
                         goal: heard, image: VisionAgent.imageDataURL(for: png),
                         width: frame.image.width, height: frame.image.height,
                         conversation: conversation, history: history, key: key, session: session)
-                    if case .finish = decision.action {
+                    if decision.action.isFinish {
                         if let say = decision.say {
                             add(.assistant, say)
                             conversation.append("Assistant: " + say)
@@ -148,20 +159,43 @@ import Observation
 
     // MARK: - Listening (16 kHz mono 16-bit WAV, energy VAD via metering)
 
+    private static let recordSettings: [String: Any] = [
+        AVFormatIDKey: Int(kAudioFormatLinearPCM),
+        AVSampleRateKey: 16_000.0,
+        AVNumberOfChannelsKey: 1,
+        AVLinearPCMBitDepthKey: 16,
+        AVLinearPCMIsBigEndianKey: false,
+        AVLinearPCMIsFloatKey: false,
+        AVLinearPCMIsNonInterleaved: false,
+    ]
+
+    /// Keeps the microphone (and therefore the audio background mode) active
+    /// between utterances. Its audio is discarded.
+    private func startKeepAlive() {
+        stopKeepAlive()
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("skyphone-deepseek-keepalive-\(UUID().uuidString).wav")
+        guard let rec = try? AVAudioRecorder(url: url, settings: Self.recordSettings), rec.record() else {
+            try? FileManager.default.removeItem(at: url)
+            return
+        }
+        keepAlive = rec
+        keepAliveURL = url
+    }
+
+    private func stopKeepAlive() {
+        keepAlive?.stop()
+        keepAlive = nil
+        if let url = keepAliveURL { try? FileManager.default.removeItem(at: url) }
+        keepAliveURL = nil
+    }
+
     private func listen() async throws -> Data? {
+        stopKeepAlive()
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("skyphone-deepseek-voice-\(UUID().uuidString).wav")
         defer { try? FileManager.default.removeItem(at: url) }
-        let settings: [String: Any] = [
-            AVFormatIDKey: Int(kAudioFormatLinearPCM),
-            AVSampleRateKey: 16_000.0,
-            AVNumberOfChannelsKey: 1,
-            AVLinearPCMBitDepthKey: 16,
-            AVLinearPCMIsBigEndianKey: false,
-            AVLinearPCMIsFloatKey: false,
-            AVLinearPCMIsNonInterleaved: false,
-        ]
-        let rec = try AVAudioRecorder(url: url, settings: settings)
+        let rec = try AVAudioRecorder(url: url, settings: Self.recordSettings)
         rec.isMeteringEnabled = true
         guard rec.record() else {
             status = "无法开始录音。"
@@ -202,29 +236,49 @@ import Observation
 
     // MARK: - Acting on the phone through the existing CellUse runtime
 
-    private func execute(_ action: PhoneAction, model: ProbeModel) async throws {
+    private func execute(_ action: DeepSeekVoiceAction, model: ProbeModel) async throws {
         switch action {
-        case .wait(let seconds):
-            try await Task.sleep(for: .seconds(seconds))
-        case .finish:
-            return
-        case .tap, .swipe, .typeText:
-            guard let device = model.session, let frame = model.latestFrame else {
+        case .home:
+            guard let device = model.session else { throw DeepSeekVoiceError.invalid }
+            try await device.command(.buttonTap(.home))
+        case .openApp(let name):
+            guard let device = model.session, skydive_launch_available() else {
                 throw DeepSeekVoiceError.invalid
             }
-            let geometry = GlideScreenGeometry(nativePixels: frame.metadata.pixelSize,
-                                               orientation: frame.metadata.orientation)
             let sessionID = device.id
-            try await PhoneInputDelivery.deliver(action, settleVertical: false,
-                                                 acknowledgesKeyRelease: true, contextIsValid: {
-                guard model.session?.id == sessionID, model.inputReady,
-                      let latest = model.latestFrame else { return false }
-                let current = GlideScreenGeometry(nativePixels: latest.metadata.pixelSize,
-                                                  orientation: latest.metadata.orientation)
-                return current == geometry
-            }, send: { event in
-                try await device.command(geometry.command(for: event))
-            })
+            let launcher = PairedLauncher()
+            let (opened, path) = try await launcher.openApp(.installedApp(name.lowercased())) {
+                model.session?.id == sessionID && !Task.isCancelled
+            }
+            // If the app service could not bring it forward, go Home so the
+            // next screenshot lets the model tap the icon or use Search.
+            if !opened && !path.needsVerification {
+                try await device.command(.buttonTap(.home))
+            }
+        case .phone(let phoneAction):
+            switch phoneAction {
+            case .wait(let seconds):
+                try await Task.sleep(for: .seconds(seconds))
+            case .finish:
+                return
+            case .tap, .swipe, .typeText:
+                guard let device = model.session, let frame = model.latestFrame else {
+                    throw DeepSeekVoiceError.invalid
+                }
+                let geometry = GlideScreenGeometry(nativePixels: frame.metadata.pixelSize,
+                                                   orientation: frame.metadata.orientation)
+                let sessionID = device.id
+                try await PhoneInputDelivery.deliver(phoneAction, settleVertical: false,
+                                                     acknowledgesKeyRelease: true, contextIsValid: {
+                    guard model.session?.id == sessionID, model.inputReady,
+                          let latest = model.latestFrame else { return false }
+                    let current = GlideScreenGeometry(nativePixels: latest.metadata.pixelSize,
+                                                      orientation: latest.metadata.orientation)
+                    return current == geometry
+                }, send: { event in
+                    try await device.command(geometry.command(for: event))
+                })
+            }
         }
     }
 

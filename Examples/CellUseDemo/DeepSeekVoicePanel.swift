@@ -6,7 +6,7 @@ struct DeepSeekVoicePanel: View {
     let model: ProbeModel
     @State private var key = ""
     @State private var voice = "stella"
-    @State private var controller = DeepSeekVoice()
+    private var controller: DeepSeekVoice { .shared }
     @FocusState private var editing: Bool
 
     var body: some View {

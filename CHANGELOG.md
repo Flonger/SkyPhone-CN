@@ -13,6 +13,7 @@ Modified for [SkyPhone CN](https://github.com/yzc090718-eng/SkyPhone-CN). Upstre
 - Added an experimental DeepSeek voice session: microphone recording → DeepSeek ASR → `deepseek-flash` (screen + text → one action or a spoken reply) → DeepSeek TTS, executed over the existing CellUse/DeviceHub phone control transport. No ChatGPT login or OpenAI endpoint is used.
 - The Settings screen now exposes both the vision model panel and the DeepSeek voice session.
 - See [DeepSeek 语音会话](Docs/deepseek-voice-zh.md).
+- The DeepSeek voice session can now control the whole phone: added `home` and `open` (installed app by display name) actions, a keep-alive microphone recording that holds the audio background mode while DeepSeek and the phone-control loop work, and the home screen now keeps the device session alive while the DeepSeek voice session runs.
 
 ## SkyPhone CN 0.32.0 · Build 113
 

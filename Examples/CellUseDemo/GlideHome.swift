@@ -983,7 +983,7 @@ struct GlideHome: View {
             if phase == .inactive && model.pairing {
                 model.prepareForSettings()
             } else {
-                model.sceneChanged(isBackground:phase == .background, streamingAudio:live.streaming)
+                model.sceneChanged(isBackground:phase == .background, streamingAudio:live.streaming || DeepSeekVoice.shared.running)
             }
             if phase == .active { handleShortcut() }
         }
